@@ -13,17 +13,186 @@ A Docker-deployed SSH honeypot with real SSHv2 negotiation, delayed authenticati
 
 The icon combines a slow snail, a shell-mounted terminal lure and a reinforced shell: delayed responses, SSH deception and resilience under sustained connections.
 
-Current release: **2.4.0**. Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.0` for Linux amd64. The `latest` tag is also available.
+Current release: [**2.4.0**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.0). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.0` for Linux amd64. The `latest` tag is also available.
 
 The default SSH identification is `SSH-2.0-OpenSSH_10.6p1`, the version before the [OpenSSH 10.6p2 security fix](https://www.openssh.com/txt/release-10.6p2), without a Debian suffix. Only the advertised identification changes; the underlying implementation remains Go SSH. A non-empty `WZXJDSSH_SERVER_VERSION` overrides the default.
 
 Settings shows the active SSH banner above Clear database. Confirm the administrator password to change it without restarting. The input fixes the `SSH-2.0-` prefix; enter only the version and optional comment. The complete identification must be printable ASCII and at most 253 bytes. Changes apply to new SSH connections and leave existing connections intact. Web changes are process-local and do not modify Compose or SQLite. Restarting or reloading configuration restores the existing Compose and configuration-file precedence.
 
+**Quick navigation**
+
+- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-0) · [Full changelog](CHANGELOG.md)
+- **Deployment:** [Docker and 1Panel](#deployment) · [Configuration and storage](#configuration) · [Upgrades](#upgrades)
+- **Project terms:** [License](#license) · [Privacy notice](#privacy) · [Disclaimer](#disclaimer)
+
+<a id="release-2-4-0"></a>
+
+## 2.4.0 Release notes
+
+2026-12-10 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.0)
+
+- **Administrator configuration**: `WZXJDSSH_ADMIN_PASSWORD` is required, must contain at least 8 characters and must not contain whitespace. `WZXJDSSH_ADMIN_USERNAME` must not contain whitespace and defaults to `admin` when empty.
+- **Deployment guidance**: Invalid configuration keeps the container running while pausing SSH and database initialization. The management URL displays bilingual correction steps in the project style. Bilingual errors appear at startup and every minute; the paused state is shown in red.
+- **Sign-in and identity**: The reinforced snail icon appears on sign-in, console, configuration and browser surfaces. The sign-in title and description sit beside the icon, with the current version centered below the card.
+- **Whitespace handling**: Clicking Sign in or pressing Enter removes all whitespace from the username and password. Typing and pasting preserve the original input until submission.
+- **Smaller runtime image**: The build includes only required source and resources and removes unused styles. The non-root scratch runtime image is about 21.6 MiB for Linux amd64; the offline compressed archive is about 6.4 MiB.
+- **Documentation and previews**: Both READMEs show the current console, sign-in and configuration pages, explain how to pull a refreshed same-version image, and provide version anchors and release links.
+
+**Upgrade:** Check the administrator credentials before recreating the service. For a same-version refresh, pull the image again first and keep the original project name and both data volumes.
+
+<details>
+<summary>Previous release notes (2.0.0–2.3.1)</summary>
+
+[2.3.1](#release-2-3-1) · [2.3.0](#release-2-3-0) · [2.2.0](#release-2-2-0) · [2.1.1](#release-2-1-1) · [2.1.0](#release-2-1-0) · [2.0.6](#release-2-0-6) · [2.0.5](#release-2-0-5) · [2.0.4](#release-2-0-4) · [2.0.3](#release-2-0-3) · [2.0.2](#release-2-0-2) · [2.0.1](#release-2-0-1) · [2.0.0](#release-2-0-0)
+
+<a id="release-2-3-1"></a>
+
+## 2.3.1 Release notes
+
+2026-11-09 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.3.1)
+
+- **Visitor IP and ASN**: The header shows IPv4/IPv6, location, ASN and organization. Browser and trusted server observations are compared; matches hide the notice, mismatches show both addresses and failures retain one result.
+- **Console appearance**: Compact neutral light and dark themes distinguish connection states, sources and credentials with color while preserving desktop and mobile functions.
+- **Database sources and previews**: GeoCN tries ljxi/GeoCN first and falls back to PBH-BTN. Both READMEs add a console screenshot with example data.
+
+<a id="release-2-3-0"></a>
+
+## 2.3.0 Release notes
+
+2026-11-07 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.3.0)
+
+- **Traffic totals**: The overview totals retained and live SSH traffic, highlights the larger sent or received value and adjusts totals when records are removed.
+- **Interactive trends**: Mouse, touch and keyboard selection shows UTC dates and counts, preserving the selected day across refreshes and resizing.
+- **License update**: The project moves from MIT to GNU AGPLv3 (`AGPL-3.0-only`), updating documents and image labels while retaining third-party licenses.
+
+<a id="release-2-2-0"></a>
+
+## 2.2.0 Release notes
+
+2026-11-06 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.2.0)
+
+- **SQLite storage**: Transactional summaries, bounded batched writes, read-only queries and covering indexes reduce repeated aggregation. Capacity and retention cleanup use short batches.
+- **Database failure handling**: Schema version 4 checks existing databases and initialization markers. Missing or damaged initialized storage is preserved and startup is refused; permanent runtime storage failures stop the service.
+- **Live banner changes**: Settings displays the active SSH banner and accepts password-confirmed changes for new connections. Restart or configuration reload restores configured values.
+- **Identification and runtime**: The default identification becomes `SSH-2.0-OpenSSH_10.6p1`. SQLite temporary files use the records volume and health checks allow a five-minute startup period.
+- **Upgrade requirements**: Stop the service and back up the complete records volume before upgrading. Older programs cannot open schema version 4; rollback requires the matching database backup.
+
+<a id="release-2-1-1"></a>
+
+## 2.1.1 Release notes
+
+2026-11-05 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.1.1)
+
+- **Chinese and English**: Sign-in and console language follows the browser initially and remembers manual choices. Raw captured authentication content stays unchanged.
+- **Themes and documentation**: Gentle theme transitions respect reduced motion. An English README, language links and the project-name explanation are added.
+
+<a id="release-2-1-0"></a>
+
+## 2.1.0 Release notes
+
+2026-11-02 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.1.0)
+
+- **Release notifications**: Automatic and manual GitHub checks show a red `new` badge for newer stable releases, linking to the latest release page.
+- **Check behavior**: Semantic version comparison, an eight-second timeout, ETag and caching bound requests. Failures retain prior results without extending idle sessions.
+
+<a id="release-2-0-6"></a>
+
+## 2.0.6 Release notes
+
+2026-11-02 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.0.6)
+
+- **Simulated-session liveness**: SSH reply checks begin immediately after simulated authentication, even without a channel, and continue with configured heartbeat intervals.
+- **Confirmed duration**: Details and rankings separate confirmed simulated time from the unconfirmed tail. Only valid SSH replies advance it; older records are not estimated.
+- **Bounded waiting**: One outstanding request per connection and a hard total wait bound prevent deliberate response delays from keeping unresponsive connections indefinitely.
+
+<a id="release-2-0-5"></a>
+
+## 2.0.5 Release notes
+
+2026-10-31 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.0.5)
+
+- **Local IP attribution**: City, ASN and GeoCN lookups provide IPv4/IPv6 attribution with bounded caching and background database downloads and updates.
+- **Management and statistics**: Client identification rankings, database status and password-confirmed record cleanup are added while preserving settings, host keys and IP databases.
+- **Credential deadline**: Connections without qualifying credentials are reclaimed individually after 20 seconds by default, without marking the IP or affecting its other connections.
+- **Duration definitions**: The historical IP ranking uses the longest single connection, while accumulated server delay is shown separately.
+
+<a id="release-2-0-4"></a>
+
+## 2.0.4 Release notes
+
+2026-10-30 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.0.4)
+
+- **Emergency protection**: Settings can close TCP connections and pause new SSH handling for 60 seconds while keeping the console available, without extra capabilities or firewall rules.
+- **Connection records**: Post-authentication traffic and duration reporting is corrected, bounded session-stage events are recorded and cooldown authentication interruptions receive a distinct status.
+- **Adaptive slow policy**: Repeated one-attempt departures can trigger cooldown. Interrupted waits adjust the next baseline in memory without extending mark expiry.
+- **Jitter and rankings**: Independent jitter defaults to ±10% for authentication, banners and concurrent slow responses. Rankings are grouped with content-sized rows and fully visible top-ten entries.
+
+<a id="release-2-0-3"></a>
+
+## 2.0.3 Release notes
+
+2026-10-30 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.0.3)
+
+- **No fixed slow-stage lifetime**: Banner, authentication-delay and simulated stages no longer expire by total connection age. Handshake, actual client-idle, write and shutdown conditions still apply.
+- **Admission-driven eviction**: A qualifying new connection triggers eviction only when capacity is full. Per-IP pressure evicts within that IP without creating authentication-timeout marks.
+- **Cooldown and timekeeping**: Concurrent-policy cooldown starts after the last connection leaves. Durations use server calculations to avoid browser clock skew.
+- **Layout and defaults**: Trends move below the statistic cards, long-content and resize behavior is corrected and the default per-IP admission rate becomes 2048 per minute.
+
+<a id="release-2-0-2"></a>
+
+## 2.0.2 Release notes
+
+2026-10-30 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.0.2)
+
+- **Configurable administrator**: `WZXJDSSH_ADMIN_USERNAME` defaults to `admin` when absent or empty and is supported in host-network examples.
+- **Rankings and pagination**: Password and IP-delay rankings are added. IP-grouped connection pages expand to individual ports and details with newest and oldest navigation.
+- **Concurrency and attempts**: Overlapping connections prioritize the concurrent slow policy. Authentication attempts are unlimited by default with an optional Compose limit.
+- **Database capacity**: `WZXJDSSH_DATABASE_MAX_MB` optionally limits the database, WAL and SHM total by removing the oldest history.
+
+<a id="release-2-0-1"></a>
+
+## 2.0.1 Release notes
+
+2026-10-29 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.0.1)
+
+- **Isolated simulated sessions**: Marked reconnections remain in a delayed virtual session instead of closing immediately after authentication success. Input is discarded and SFTP and forwarding are refused.
+- **Delay accounting and sign-in**: Simulated waits count toward delay totals. Sign-in submission trims leading and trailing whitespace without changing typing behavior.
+
+<a id="release-2-0-0"></a>
+
+## 2.0.0 Release notes
+
+2026-10-29 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.0.0)
+
+- **Persistent console**: SQLite stores connection and authentication history for 90 days by default. A web console provides trends, rankings, filters and details with path-prefix support.
+- **Administrator sessions**: Compose credentials, login rate limits, logout and configurable idle expiry accompany light/dark themes and mobile layouts.
+- **Live slow-policy reporting**: The console shows held IPs, connections and rankings. Interrupted authentication can create cooldown marks tied to IP and client identification.
+- **Deployment**: A records volume is added beside hostkeys. GHCR images and offline GitHub Release archives begin with this version.
+
+[Full changelog and 1.x records (Chinese)](CHANGELOG.md)
+
+</details>
+
+<a id="preview"></a>
+
 ## Management console preview
 
-[![Management console with visitor IP and ASN](docs/images/admin-console.png)](docs/images/admin-console.png)
+[![v2.4.0 console with reinforced snail icon, connection statistics, visitor IP and ASN](docs/images/admin-console.en.png)](docs/images/admin-console.en.png)
 
-The image uses example addresses and attribution data. Click to open the full image.
+The v2.4.0 console shows connection statistics, traffic, trends and live connection rankings. The image uses example addresses, attribution and connection data. Click to open the full image.
+
+<details>
+<summary>Sign-in and deployment configuration pages</summary>
+
+The reinforced snail icon sits beside the title and description. The version appears below the sign-in card. Clicking Sign in or pressing Enter removes all whitespace from the username and password before submission.
+
+[![v2.4.0 sign-in page](docs/images/login.en.png)](docs/images/login.en.png)
+
+`WZXJDSSH_ADMIN_PASSWORD` is required, must contain at least 8 characters and must not contain whitespace. `WZXJDSSH_ADMIN_USERNAME` must not contain whitespace and defaults to `admin` when empty. Invalid configuration displays the bilingual page below, keeps the container running and logs a bilingual error every minute. Fix the Compose environment and recreate the container.
+
+[![Bilingual page for invalid administrator configuration](docs/images/deployment.png)](docs/images/deployment.png)
+
+</details>
 
 ## Web console languages and appearance
 
@@ -53,6 +222,8 @@ The optional `banner` mode slowly sends printable pre-identification lines endin
 
 Slow connections have no fixed lifetime limit. New admissions can evict the longest-held slow connection when capacity is full. Client timeouts and disconnects still end connections; a honeypot cannot override a client's own deadlines.
 
+<a id="deployment"></a>
+
 ## Quick start with Docker Compose
 
 Use [compose.release.yaml](compose.release.yaml) with [.env.example](.env.example). Import the Compose file in 1Panel, set the environment values, and deploy it from **Containers → Compose**.
@@ -77,6 +248,8 @@ The server defaults to `SSH-2.0-OpenSSH_10.6p1`. Set `WZXJDSSH_SERVER_VERSION` t
 The Chinese [Compose and upgrade guide](COMPOSE.zh-CN.md) documents every environment setting, host networking, bind mounts and reverse-proxy examples. [Default configuration](configs/wzxjdssh.conf) lists the core policy values.
 
 To change `/get-my-ip`, set `WZXJDSSH_VISITOR_IP_URL=/visitor-ip` in the 1Panel Compose environment editor or `.env` when using the supplied Compose file. In a custom Compose file, set `WZXJDSSH_VISITOR_IP_URL: "/visitor-ip"` under the service's `environment:`. Configure the matching Nginx `location = /visitor-ip`, recreate the application container while keeping its data volumes, and reload Nginx. This setting specifies the browser's endpoint; the application does not create the endpoint itself. Paths start at the website root and are independent of `WZXJDSSH_WEB_BASE_PATH`. See the [matching Compose and Nginx examples](COMPOSE.zh-CN.md#修改来访者-ip-接口路径).
+
+<a id="configuration"></a>
 
 ## Ports, configuration and storage
 
@@ -144,6 +317,8 @@ Missing databases download in the background. Existing databases update every 45
 
 City and ASN data from MaxMind GeoLite2 are distributed through [PBH-BTN/GeoLite.mmdb](https://github.com/PBH-BTN/GeoLite.mmdb/releases). GeoCN downloads directly from [ljxi/GeoCN](https://github.com/ljxi/GeoCN/releases) first and falls back to PBH-BTN raw and Release URLs. See [geodata/README.md](geodata/README.md) and [third-party notices](THIRD-PARTY-NOTICES.txt). The databases live under the records directory, separately from the SQLite size cap and clear-database action. Reserve disk space for both databases and update files.
 
+<a id="upgrades"></a>
+
 ## Release notifications and upgrades
 
 After sign-in, the console checks the latest stable GitHub release. A newer version adds a red oval with white **new** text next to the current version. Clicking it opens the [latest GitHub release](https://github.com/EttijBaqaee/wzxjdssh/releases/latest). Settings includes a manual check.
@@ -152,17 +327,23 @@ Checks have an 8-second timeout and one request in flight, use ETag and cache su
 
 To upgrade to **2.4.0**, pull `ghcr.io/ettijbaqaee/wzxjdssh:2.4.0`, change the original Compose image tag, and recreate the service while keeping its data volumes and project name. No new environment variables are needed for language or theme controls. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
 
+If you already run 2.4.0 and want a same-version update, pull the image again in 1Panel, then recreate the container while keeping the original project name and both data volumes. The supplied Compose file uses `pull_policy: missing`; restarting the container alone does not fetch a refreshed image.
+
 Upgrading from 2.3.0 keeps SQLite schema version 4, existing data volumes and SSH settings. Visitor display uses the default endpoint unless `WZXJDSSH_VISITOR_IP_URL` is changed; configure `WZXJDSSH_TRUSTED_PROXIES` for the actual proxy addresses. Upgrading from 2.2.0 also backfills traffic summaries on first startup. The project is licensed under AGPLv3; see [LICENSE](LICENSE).
 
 Release assets include the runtime image, runtime source and deployment documentation. See [CHANGELOG.md](CHANGELOG.md) for release changes.
 
 Version 2.2.0 upgrades the SQLite schema to version 4 and maintains transactional summaries for statistics and rankings. Stop the Compose deployment and back up the records volume before upgrading. Allow extra disk space for migration and WAL files. To roll back, restore both the earlier image and its database backup; earlier binaries cannot open the upgraded schema. Existing Compose parameters remain valid.
 
+<a id="license"></a>
+
 ## License
 
 Copyright (c) 2026 EttijBaqaee.
 
 This project is licensed under the [GNU AGPLv3](LICENSE), version 3 only (`AGPL-3.0-only`). Third-party dependencies retain their own licenses; see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+<a id="disclaimer"></a>
 
 ## Disclaimer
 
@@ -175,6 +356,8 @@ Operators must assess and accept the risks of configuration, operation and maint
 Third-party code, data and services remain subject to their original licenses and terms. This project does not guarantee their availability, accuracy or security. Modified versions, derivative projects and third-party services are the responsibility of their providers and must not be represented as endorsed or warranted by the original authors.
 
 Use, modification, distribution and network provision of modified versions must comply with the applicable requirements of the [GNU AGPLv3](LICENSE), including preserving relevant notices, providing Corresponding Source and, where applicable, offering remote interacting users access to the modified version's Corresponding Source. This statement adds no restrictions beyond the license and does not reduce the rights it grants. The license and applicable law govern licensing, warranty and liability.
+
+<a id="privacy"></a>
 
 ## Privacy notice
 

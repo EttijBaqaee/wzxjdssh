@@ -1,12 +1,19 @@
 # wzxjdssh
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/brand-dark.svg">
+  <img src="docs/images/brand-light.svg" alt="wzxjdssh · SSH Tarpit" width="480">
+</picture>
+
 [![中文](https://img.shields.io/badge/Language-中文-087f79)](README.md) [![English](https://img.shields.io/badge/Language-English-087f79)](README.en.md)
 
 **wzxjdssh** comes from the pinyin initials of **“我这系假的SSH”**: *wo zhe xi jia de SSH*. The SSH suffix is kept as the protocol abbreviation.
 
 A Docker-deployed SSH honeypot with real SSHv2 negotiation, delayed authentication rejection, isolated simulated sessions, SQLite records and a web console.
 
-Current release: **2.3.1**. Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.3.1` for Linux amd64. The `latest` tag is also available.
+The icon combines a slow snail, a shell-mounted terminal lure and a reinforced shell: delayed responses, SSH deception and resilience under sustained connections.
+
+Current release: **2.4.0**. Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.0` for Linux amd64. The `latest` tag is also available.
 
 The default SSH identification is `SSH-2.0-OpenSSH_10.6p1`, the version before the [OpenSSH 10.6p2 security fix](https://www.openssh.com/txt/release-10.6p2), without a Debian suffix. Only the advertised identification changes; the underlying implementation remains Go SSH. A non-empty `WZXJDSSH_SERVER_VERSION` overrides the default.
 
@@ -61,7 +68,9 @@ WZXJDSSH_WEB_BIND=127.0.0.1
 WZXJDSSH_WEB_BASE_PATH=/wzxjdssh/
 ```
 
-An empty admin username defaults to `admin`. The password must contain at least 12 bytes. The supplied Compose file maps host SSH port `2222` to container port `2222`; set `WZXJDSSH_PORT=22` only after ensuring it will not conflict with the host's real SSH service. Web access is bound to host loopback by default. Use an HTTPS reverse proxy for remote administration.
+An empty admin username defaults to `admin`. The password must contain at least 8 characters and must not contain whitespace. The supplied Compose file maps host SSH port `2222` to container port `2222`; set `WZXJDSSH_PORT=22` only after ensuring it will not conflict with the host's real SSH service. Web access is bound to host loopback by default. Use an HTTPS reverse proxy for remote administration.
+
+Invalid administrator credentials pause SSH and database startup while keeping the process running. The Web entry displays a bilingual configuration page, the health check reports not ready, and bilingual errors are logged at startup and every minute. Fix the Compose environment and recreate the container. Submitting the login form removes all whitespace from both fields; typing is unchanged. The username must not contain whitespace.
 
 The server defaults to `SSH-2.0-OpenSSH_10.6p1`. Set `WZXJDSSH_SERVER_VERSION` to another full ASCII `SSH-2.0-...` string if needed. An empty value in the supplied Compose file expands to `SSH-2.0-OpenSSH_10.6p1` and overrides the image's built-in identification. This changes the identification string, not the underlying SSH implementation. No host SSH port detection is performed.
 
@@ -141,7 +150,7 @@ After sign-in, the console checks the latest stable GitHub release. A newer vers
 
 Checks have an 8-second timeout and one request in flight, use ETag and cache successful results for one hour. Automatic retries after failure wait ten minutes; manual checks are limited to one every 30 seconds. Failures preserve the last valid result and display a reason. Draft and prerelease versions are excluded.
 
-To upgrade to **2.3.1**, pull `ghcr.io/ettijbaqaee/wzxjdssh:2.3.1`, change the original Compose image tag, and recreate the service while keeping its data volumes and project name. No new environment variables are needed for language or theme controls. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
+To upgrade to **2.4.0**, pull `ghcr.io/ettijbaqaee/wzxjdssh:2.4.0`, change the original Compose image tag, and recreate the service while keeping its data volumes and project name. No new environment variables are needed for language or theme controls. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
 
 Upgrading from 2.3.0 keeps SQLite schema version 4, existing data volumes and SSH settings. Visitor display uses the default endpoint unless `WZXJDSSH_VISITOR_IP_URL` is changed; configure `WZXJDSSH_TRUSTED_PROXIES` for the actual proxy addresses. Upgrading from 2.2.0 also backfills traffic summaries on first startup. The project is licensed under AGPLv3; see [LICENSE](LICENSE).
 

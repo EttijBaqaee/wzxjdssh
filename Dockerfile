@@ -6,14 +6,16 @@ COPY go.mod go.sum ./
 RUN go mod download all && go mod verify
 
 FROM dependencies AS source
-COPY . .
+COPY *.go ./
+COPY web/ ./web/
+COPY geodata/cn-divisions.json ./geodata/cn-divisions.json
 
 FROM source AS builder
-ARG VERSION=2.3.1
-RUN --mount=type=cache,target=/root/.cache/go-build go mod verify && CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /wzxjdssh . && mkdir -m 0700 /empty-data
+ARG VERSION=2.4.0
+RUN --mount=type=cache,target=/root/.cache/go-build go mod verify && CGO_ENABLED=0 go build -mod=readonly -buildvcs=false -trimpath -ldflags="-s -w -buildid= -X main.version=${VERSION}" -o /wzxjdssh . && mkdir -m 0700 /empty-data
 
 FROM scratch AS runtime
-ARG VERSION=2.3.1
+ARG VERSION=2.4.0
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.revision="${VCS_REF}"
 LABEL org.opencontainers.image.title="wzxjdssh" org.opencontainers.image.version="${VERSION}" org.opencontainers.image.licenses="AGPL-3.0-only" org.opencontainers.image.source="https://github.com/EttijBaqaee/wzxjdssh" org.opencontainers.image.description="SSH transport honeypot with delayed authentication, SQLite records and Web UI"

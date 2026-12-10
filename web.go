@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"html"
 	"io/fs"
 	"net"
 	"net/http"
@@ -59,8 +60,11 @@ type loginFailures struct {
 }
 
 func NewWeb(c RuntimeConfig, s *Store, snapshot func() map[string]any, detail ...func(int64) (LiveRecordSnapshot, bool)) (*Web, error) {
-	if len(c.AdminPassword) < 12 {
-		return nil, errors.New("admin password must be at least 12 bytes")
+	if c.AdminUsername == "" {
+		c.AdminUsername = "admin"
+	}
+	if issues := deploymentIssues(c); len(issues) != 0 {
+		return nil, &deploymentConfigError{Issues: issues}
 	}
 	w := &Web{cfg: c, store: s, snapshot: snapshot, errors: make(chan error, 1), failures: map[string]loginFailures{}, password: sha256.Sum256([]byte(c.AdminPassword))}
 	if len(detail) > 0 {
@@ -244,6 +248,13 @@ func (w *Web) Handler() http.Handler {
 	mux.HandleFunc("GET /api/ips", w.protected(w.ips))
 	mux.HandleFunc("GET /api/connections/{id}", w.protected(w.detail))
 	files, _ := fs.Sub(webFiles, "web")
+	for name, kind := range map[string]string{"logo.svg": "image/svg+xml", "favicon.svg": "image/svg+xml", "favicon.ico": "image/x-icon", "apple-touch-icon.png": "image/png"} {
+		mux.HandleFunc("GET /"+name, func(rw http.ResponseWriter, r *http.Request) {
+			data, _ := fs.ReadFile(files, name)
+			rw.Header().Set("Content-Type", kind)
+			rw.Write(data)
+		})
+	}
 	mux.HandleFunc("GET /", func(rw http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(rw, r)
@@ -251,7 +262,7 @@ func (w *Web) Handler() http.Handler {
 		}
 		data, _ := fs.ReadFile(files, "index.html")
 		rw.Header().Set("Content-Type", "text/html; charset=utf-8")
-		rw.Write(data)
+		rw.Write([]byte(strings.ReplaceAll(string(data), "__WZXJDSSH_VERSION__", html.EscapeString(version))))
 	})
 	mux.HandleFunc("GET /app.js", func(rw http.ResponseWriter, r *http.Request) {
 		data, _ := fs.ReadFile(files, "app.js")

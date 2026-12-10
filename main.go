@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"net"
@@ -157,6 +158,15 @@ func run() int {
 		fmt.Fprintln(os.Stderr, "configuration:", err)
 		return 2
 	}
+	opts, err := runtimeConfig()
+	if err != nil {
+		var deploymentErr *deploymentConfigError
+		if errors.As(err, &deploymentErr) && !check && !probe {
+			return runDeploymentPaused(opts, deploymentErr.Issues)
+		}
+		fmt.Fprintln(os.Stderr, "runtime configuration:", err)
+		return 2
+	}
 	if check {
 		fmt.Println("configuration valid")
 		return 0
@@ -167,11 +177,6 @@ func run() int {
 			return 1
 		}
 		return 0
-	}
-	opts, err := runtimeConfig()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "runtime configuration:", err)
-		return 2
 	}
 	store, err := openStore(opts.DatabasePath, opts.DatabaseMaxMB*1024*1024, c.ParallelCooldown)
 	if err != nil {

@@ -1,6 +1,6 @@
 services:
   wzxjdssh:
-    image: ghcr.io/ettijbaqaee/wzxjdssh:2.3.1
+    image: ghcr.io/ettijbaqaee/wzxjdssh:2.4.0
     pull_policy: missing
     container_name: wzxjdssh
     restart: unless-stopped
@@ -54,7 +54,7 @@ services:
       WZXJDSSH_MAX_LINE_LENGTH: "${WZXJDSSH_MAX_LINE_LENGTH:-32}"
       WZXJDSSH_LOG_LEVEL: "${WZXJDSSH_LOG_LEVEL:-0}"
       WZXJDSSH_ADMIN_USERNAME: "${WZXJDSSH_ADMIN_USERNAME:-admin}"
-      WZXJDSSH_ADMIN_PASSWORD: "${WZXJDSSH_ADMIN_PASSWORD:?请在编排环境参数中设置至少12位管理员密码}"
+      WZXJDSSH_ADMIN_PASSWORD: "${WZXJDSSH_ADMIN_PASSWORD:-}"
       WZXJDSSH_WEB_BASE_PATH: "${WZXJDSSH_WEB_BASE_PATH:-}"
       WZXJDSSH_WEB_SECURE_COOKIE: "${WZXJDSSH_WEB_SECURE_COOKIE:-false}"
       # 来访者 IP 双路校验；根路径跟随网页域名，不跟随 Web 路径前缀。

@@ -88,12 +88,6 @@ func runtimeConfig() (RuntimeConfig, error) {
 		return c, geoErr
 	}
 	if c.WebEnabled {
-		if len(c.AdminPassword) < 12 {
-			return c, errors.New("set WZXJDSSH_ADMIN_PASSWORD to at least 12 bytes in Compose environment")
-		}
-		if c.AdminUsername == "" || len(c.AdminUsername) > 128 {
-			return c, errors.New("invalid WZXJDSSH_ADMIN_USERNAME")
-		}
 		_, port, err := net.SplitHostPort(c.WebListen)
 		if err != nil {
 			return c, errors.New("invalid WZXJDSSH_WEB_LISTEN")
@@ -102,6 +96,9 @@ func runtimeConfig() (RuntimeConfig, error) {
 		if err != nil || n < 1 || n > 65535 {
 			return c, errors.New("invalid Web UI port")
 		}
+	}
+	if issues := deploymentIssues(c); len(issues) != 0 {
+		return c, &deploymentConfigError{Issues: issues}
 	}
 	return c, nil
 }

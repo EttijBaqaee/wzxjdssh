@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>wzxjdssh · 部署配置 / Deployment configuration</title><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="alternate icon" href="favicon.ico"><link rel="apple-touch-icon" href="apple-touch-icon.png"><script src="i18n.js"></script><script src="theme.js"></script><link rel="stylesheet" href="style.css"></head>
+<body>
+<section class="login-view deployment-view">
+  <div class="login-tools"><button type="button" class="quiet theme-toggle" data-theme-toggle>明暗模式</button></div>
+  <div class="deployment-wrap">
+    <main class="login-card deployment-card">
+      <div class="brand deployment-brand"><img class="brandmark small" src="logo.svg" width="40" height="40" alt=""><strong>wzxjdssh</strong><span class="deployment-console">CONSOLE</span></div>
+      <div class="deployment-state"><span></span>启动已暂停 · Startup paused</div>
+      <h1>请完善部署配置</h1>
+      <p class="muted deployment-subtitle" lang="en">Complete the deployment configuration to continue.</p>
+      <ul class="deployment-issues" aria-label="配置错误 / Configuration errors">
+      {{range .Issues}}<li><p>{{.Chinese}}</p><p lang="en">{{.English}}</p></li>{{end}}
+      </ul>
+      <div class="deployment-help">
+        <p>请在编排环境参数中检查以下设置：</p>
+        <p class="muted" lang="en">Check these settings in the Compose environment:</p>
+        <dl><dt>WZXJDSSH_ADMIN_PASSWORD</dt><dd>必填，至少 8 个字符，不允许空白字符。<span lang="en">Required. At least 8 characters, without whitespace.</span></dd><dt>WZXJDSSH_ADMIN_USERNAME</dt><dd>不允许空白字符；留空时使用 admin。<span lang="en">No whitespace. Defaults to admin when empty.</span></dd></dl>
+        <p class="deployment-next">保存配置并重新创建容器，然后刷新此页面。</p>
+        <p class="muted" lang="en">Save the configuration, recreate the container, then refresh this page.</p>
+      </div>
+      <p class="deployment-note">SSH 服务尚未启动，现有数据保持保留。<span lang="en">SSH has not started. Existing data is preserved.</span></p>
+    </main>
+    <footer class="deployment-version">v{{.Version}}</footer>
+  </div>
+</section>
+</body></html>

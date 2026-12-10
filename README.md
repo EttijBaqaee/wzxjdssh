@@ -1,16 +1,23 @@
 # wzxjdssh
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/brand-dark.svg">
+  <img src="docs/images/brand-light.svg" alt="wzxjdssh · SSH Tarpit" width="480">
+</picture>
+
 [![中文](https://img.shields.io/badge/Language-中文-087f79)](README.md) [![English](https://img.shields.io/badge/Language-English-087f79)](README.en.md)
 
 **wzxjdssh** 是“**我这系假的SSH**”的拼音首字缩写：**wo zhe xi jia de SSH**，末尾保留协议缩写 SSH。
+
+项目图标是一只厚壳蜗牛，壳顶固定的终端诱饵表示 SSH 诱捕，蜗牛表示故意延迟响应，加厚护边表示承受持续连接冲击。
 
 以 Docker 部署的 SSH 诱捕服务，支持真实 SSHv2 握手、延迟拒绝认证，以及可选的慢速横幅模式。
 
 默认完成版本交换、密钥交换、服务器签名和加密传输，再让认证请求等待后失败。认证延迟期间由对端主动断开的来源会被标记 1 小时；同一 IP 和客户端标识在冷却期间重连时，提交认证后先进行自适应随机等待，再收到成功消息，随后进入响应随机迟滞的隔离会话，模拟网络时快时慢和偶发停顿。不执行系统命令，也不提供真实 Shell、SFTP 或端口转发。
 
-当前版本：**2.3.1**
+当前版本：**2.4.0**
 
-镜像：`ghcr.io/ettijbaqaee/wzxjdssh:2.3.1`（Linux amd64），同时提供 `latest` 标签。
+镜像：`ghcr.io/ettijbaqaee/wzxjdssh:2.4.0`（Linux amd64），同时提供 `latest` 标签。
 
 默认 SSH 标识为 `SSH-2.0-OpenSSH_10.6p1`，对应 [OpenSSH 10.6p2 安全修复](https://www.openssh.com/txt/release-10.6p2)前的版本，不带 Debian 后缀；仅改变对外标识，底层仍使用 Go SSH 实现。非空 `WZXJDSSH_SERVER_VERSION` 可覆盖默认标识。
 
@@ -74,12 +81,14 @@
 
 配套文件：[compose.release.yaml](compose.release.yaml)、[环境参数示例](.env.example)、[完整编排文档](COMPOSE.zh-CN.md)。
 
-1. 使用 GitHub Container Registry 镜像 `ghcr.io/ettijbaqaee/wzxjdssh:2.3.1`，无需自行构建。
+1. 使用 GitHub Container Registry 镜像 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.0`，无需自行构建。
 2. 在“容器 → 编排”创建编排，粘贴 `compose.release.yaml`；缺少镜像时会自动拉取。
-3. 在编排环境参数区设置至少 12 字节的 `WZXJDSSH_ADMIN_PASSWORD`，其他参数可使用默认值。
+3. 在编排环境参数区设置至少 8 个字符且不含空白字符的 `WZXJDSSH_ADMIN_PASSWORD`，其他参数可使用默认值。
 4. 启动后确认容器健康状态。从指定端口连接时，应能完成 SSH 握手，认证随后被延迟拒绝。
 
-编排使用 `pull_policy: missing`，固定到 `2.3.1` 版本。离线部署可从 GitHub Release 下载镜像归档并在 1Panel 导入，随后将编排中的 `image` 改为 `wzxjdssh:2.3.1`、`pull_policy` 改为 `never`。也可在 1Panel 构建本仓库的 `Dockerfile`，最终阶段为正式镜像。
+管理员配置不合格时，进程保持运行并暂停 SSH 和数据库服务，管理入口显示中英双语配置提示页，健康检查报告未就绪；启动时及此后每分钟输出一次双语错误日志。修正编排环境参数后重新创建容器。登录时点击提交会移除用户名与密码中的所有空白字符，输入过程中不处理。
+
+编排使用 `pull_policy: missing`，固定到 `2.4.0` 版本。离线部署可从 GitHub Release 下载镜像归档并在 1Panel 导入，随后将编排中的 `image` 改为 `wzxjdssh:2.4.0`、`pull_policy` 改为 `never`。也可在 1Panel 构建本仓库的 `Dockerfile`，最终阶段为正式镜像。
 
 ### 常用编排参数
 
@@ -89,8 +98,8 @@
 | `WZXJDSSH_SERVER_VERSION` | `SSH-2.0-OpenSSH_10.6p1` | 对外发送的 SSH 版本标识，配套编排在未设置或留空时使用此值 |
 | `WZXJDSSH_WEB_PORT` | `2223` | Web UI 宿主机端口 |
 | `WZXJDSSH_WEB_BIND` | `127.0.0.1` | Web 绑定地址；直接远程访问可设 `0.0.0.0` |
-| `WZXJDSSH_ADMIN_USERNAME` | `admin` | 管理员用户名，未填写或留空时使用 admin |
-| `WZXJDSSH_ADMIN_PASSWORD` | 必填 | 管理员密码，至少 12 字节 |
+| `WZXJDSSH_ADMIN_USERNAME` | `admin` | 管理员用户名，不允许空白字符；未填写或留空时使用 admin |
+| `WZXJDSSH_ADMIN_PASSWORD` | 必填 | 管理员密码，至少 8 个字符且不含空白字符 |
 | `WZXJDSSH_WEB_BASE_PATH` | 空，使用 `/` | 路径前缀，例如 `/sshpanel` |
 | `WZXJDSSH_WEB_SECURE_COOKIE` | `false` | 通过 HTTPS 访问时设置 `true` |
 | `WZXJDSSH_VISITOR_IP_URL` | `/get-my-ip` | 来访者 IP 接口路径或完整 HTTP(S) URL；独立于管理页面路径，修改时同步调整 Nginx，见[配置示例](COMPOSE.zh-CN.md#修改来访者-ip-接口路径) |
@@ -142,7 +151,7 @@ WZXJDSSH_ADMIN_PASSWORD=replace-with-your-own-long-password
 
 同 IP 并发标记在最后一条连接断开后默认闲置 1 小时冷却，期间重连重新计时；历史连接标签保留。
 
-升级至 2.3.1 时，拉取新镜像并将编排标签改为 `2.3.1`，重建容器，保留数据卷。
+升级至 2.4.0 时，拉取新镜像并将编排标签改为 `2.4.0`，重建容器，保留数据卷。
 
 从 2.3.0 升级，SQLite 结构版本仍为 4，数据卷和既有 SSH 策略保持兼容。来访者显示可使用默认接口；自定义接口或反代地址时设置 `WZXJDSSH_VISITOR_IP_URL` 与 `WZXJDSSH_TRUSTED_PROXIES`。从 2.2.0 升级时首次启动自动补齐收发汇总。历史删除、容量清理及清库会同步扣减流量。本版项目许可为 AGPLv3，详见 [LICENSE](LICENSE)。
 

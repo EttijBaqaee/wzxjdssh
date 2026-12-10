@@ -348,7 +348,12 @@ dialog::backdrop { backdrop-filter: none; }
   background: none;
 }
 .login-card { padding: 28px; border-radius: 4px; box-shadow: none; }
-.login-card h1 { font-size: 23px; }
+.login-heading { display: flex; align-items: center; gap: 16px; }
+.login-heading img.brandmark { margin: 0; }
+.login-heading-text { min-width: 0; }
+.login-heading .eyebrow { margin: 0 0 4px; }
+.login-card h1 { font-size: 23px; margin-bottom: 4px; }
+.login-heading .muted { margin: 0; }
 .login-card button[type=submit] { color: var(--accent); border-color: var(--accent); }
 .login-tools { top: 20px; right: 20px; }
 .footnote { margin-top: 10px; }

@@ -40,6 +40,7 @@ The v2.4.2 console shows connection statistics, traffic, trends and live connect
 - **HTTPS sessions** Secure cookies use `__Host-` at the root and `__Secure-` under a path prefix. The cookie path stays the same.
 - **Connection records** Filters and details now say “Client-reported username”. A client can supply a username without credentials. Username rankings still count authentication attempts.
 - **Configuration and storage** Double quotes preserve `#` in `ServerVersion` and `HostKeyDirectory` in the configuration file. Background maintenance retries busy SQLite checkpoints.
+- **Smaller image** The runtime image uses two filesystem layers. License texts are gzip-compressed under `/licenses/`. Source archives retain the plain text.
 
 <details>
 <summary>Previous release notes (2.0.0–2.4.1)</summary>

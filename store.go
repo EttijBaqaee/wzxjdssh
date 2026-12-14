@@ -32,6 +32,7 @@ type Store struct {
 	budgetPruning     bool
 	budgetCheckedAt   time.Time
 	budgetReclaimedAt time.Time
+	checkpointPending bool // protected by writeMu once the writer starts
 	path              string
 	writeMu           sync.Mutex
 	maxBytes          atomic.Int64

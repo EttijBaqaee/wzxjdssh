@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -88,6 +89,16 @@ func (s *Store) DatabaseBytes() (int64, error) {
 }
 
 func (s *Store) EnforceBudget() error {
+	// Maintenance runs once per second even when size-based pruning is off.
+	// Retry deferred WAL truncation only from this maintenance path.
+	s.writeMu.Lock()
+	if s.checkpointPending {
+		if err := s.checkpoint(); err != nil {
+			s.writeMu.Unlock()
+			return err
+		}
+	}
+	s.writeMu.Unlock()
 	if s.maxBytes.Load() == 0 {
 		return nil
 	}
@@ -108,14 +119,25 @@ func (s *Store) EnforceBudget() error {
 }
 
 func (s *Store) checkpoint() error {
+	return s.checkpointContext(context.Background())
+}
+
+func (s *Store) checkpointContext(ctx context.Context) (err error) {
 	// A slow administrator query must not hold all authentication writes for
 	// busy_timeout. A busy checkpoint is retried after its short reader ends.
 	if _, err := s.db.Exec(`PRAGMA busy_timeout=0`); err != nil {
 		return err
 	}
-	defer s.db.Exec(`PRAGMA busy_timeout=5000`)
+	defer func() {
+		_, restoreErr := s.db.Exec(`PRAGMA busy_timeout=5000`)
+		err = errors.Join(err, restoreErr)
+	}()
 	var busy, log, done int
-	return s.db.QueryRow(`PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&busy, &log, &done)
+	if err := s.db.QueryRowContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&busy, &log, &done); err != nil {
+		return err
+	}
+	s.checkpointPending = busy != 0
+	return nil
 }
 
 func (s *Store) reclaimDatabase() error {

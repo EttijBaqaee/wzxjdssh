@@ -1,6 +1,6 @@
 services:
   wzxjdssh:
-    image: ghcr.io/ettijbaqaee/wzxjdssh:2.4.1
+    image: ghcr.io/ettijbaqaee/wzxjdssh:2.4.2
     pull_policy: missing
     container_name: wzxjdssh
     restart: unless-stopped

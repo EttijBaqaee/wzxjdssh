@@ -112,8 +112,19 @@ func (w *Web) Close() {
 		w.server.Close()
 	}
 }
+func (w *Web) sessionCookieName() string {
+	const name = "wzxjdssh_session"
+	if !w.cfg.SecureCookie {
+		return name
+	}
+	if w.cfg.WebBasePath == "" {
+		return "__Host-" + name
+	}
+	return "__Secure-" + name
+}
+
 func (w *Web) sessionCookie(value string, maxAge int) *http.Cookie {
-	return &http.Cookie{Name: "wzxjdssh_session", Value: value, Path: w.cfg.WebBasePath + "/", HttpOnly: true, Secure: w.cfg.SecureCookie, SameSite: http.SameSiteStrictMode, MaxAge: maxAge}
+	return &http.Cookie{Name: w.sessionCookieName(), Value: value, Path: w.cfg.WebBasePath + "/", HttpOnly: true, Secure: w.cfg.SecureCookie, SameSite: http.SameSiteStrictMode, MaxAge: maxAge}
 }
 func (w *Web) idleTimeout() time.Duration { return time.Duration(w.idleNanos.Load()) }
 func (w *Web) sessionToken() (string, error) {
@@ -140,7 +151,7 @@ func (w *Web) sessionToken() (string, error) {
 	return token, nil
 }
 func (w *Web) authenticated(r *http.Request) bool {
-	cookie, err := r.Cookie("wzxjdssh_session")
+	cookie, err := r.Cookie(w.sessionCookieName())
 	if err != nil || len(cookie.Value) > 256 {
 		return false
 	}
@@ -194,7 +205,7 @@ func (w *Web) Handler() http.Handler {
 			sendJSON(rw, 401, map[string]string{"error": "请先登录"})
 			return
 		}
-		cookie, _ := r.Cookie("wzxjdssh_session")
+		cookie, _ := r.Cookie(w.sessionCookieName())
 		key := sha256.Sum256([]byte(cookie.Value))
 		now := time.Now()
 		w.mu.Lock()
@@ -216,7 +227,7 @@ func (w *Web) Handler() http.Handler {
 			sendJSON(rw, 401, map[string]string{"error": "请先登录"})
 			return
 		}
-		cookie, _ := r.Cookie("wzxjdssh_session")
+		cookie, _ := r.Cookie(w.sessionCookieName())
 		w.mu.Lock()
 		delete(w.sessions, sha256.Sum256([]byte(cookie.Value)))
 		w.mu.Unlock()
@@ -338,32 +349,57 @@ func (w *Web) protected(next http.HandlerFunc) http.HandlerFunc {
 		next(rw, r.WithContext(ctx))
 	}
 }
+
+const (
+	loginFailureLimit = 10
+	loginSourceLimit  = 4096
+	loginWindow       = 5 * time.Minute
+)
+
+// Reserve an attempt before reading the body so simultaneous requests from
+// one source share the same limit. A successful login clears its own entry.
+func (w *Web) reserveLogin(ip string, now time.Time) time.Duration {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	entry, exists := w.failures[ip]
+	if exists && now.Before(entry.Until) {
+		if entry.Count >= loginFailureLimit {
+			return entry.Until.Sub(now)
+		}
+		entry.Count++
+		w.failures[ip] = entry
+		return 0
+	}
+	if !exists && len(w.failures) >= loginSourceLimit {
+		// Keep repeated failures in preference to one-off entries. Capacity
+		// limits memory use, never admission for every new source.
+		var victim string
+		var best loginFailures
+		for key, candidate := range w.failures {
+			if !now.Before(candidate.Until) {
+				victim = key
+				break
+			}
+			if best.Count == 0 || candidate.Count < best.Count ||
+				(candidate.Count == best.Count && candidate.Until.Before(best.Until)) {
+				victim, best = key, candidate
+			}
+		}
+		delete(w.failures, victim)
+	}
+	w.failures[ip] = loginFailures{Count: 1, Until: now.Add(loginWindow)}
+	return 0
+}
+
 func (w *Web) login(rw http.ResponseWriter, r *http.Request) {
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		sendJSON(rw, 415, map[string]string{"error": "需要 JSON 请求"})
 		return
 	}
-	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
-	w.mu.Lock()
-	now := time.Now()
-	for k, v := range w.failures {
-		if now.After(v.Until) {
-			delete(w.failures, k)
-		}
-	}
-	entry := w.failures[ip]
-	limited := entry.Count >= 10 && now.Before(entry.Until)
-	full := len(w.failures) >= 4096 && entry.Count == 0
-	if !limited && !full {
-		entry.Count++
-		if entry.Until.IsZero() {
-			entry.Until = now.Add(5 * time.Minute)
-		}
-		w.failures[ip] = entry
-	}
-	w.mu.Unlock()
-	if limited || full {
-		rw.Header().Set("Retry-After", "300")
+	ip, _ := w.requestVisitorIP(r)
+	if wait := w.reserveLogin(ip, time.Now()); wait > 0 {
+		seconds := (wait + time.Second - 1) / time.Second
+		rw.Header().Set("Retry-After", strconv.Itoa(int(seconds)))
 		sendJSON(rw, 429, map[string]string{"error": "登录尝试过多，请稍后重试"})
 		return
 	}
@@ -458,7 +494,7 @@ func (w *Web) settings(rw http.ResponseWriter, r *http.Request) {
 			sendJSON(rw, 500, map[string]string{"error": "无法保存管理设置"})
 			return
 		}
-		cookie, _ := r.Cookie("wzxjdssh_session")
+		cookie, _ := r.Cookie(w.sessionCookieName())
 		current := sha256.Sum256([]byte(cookie.Value))
 		now := time.Now()
 		next := time.Duration(body.Minutes) * time.Minute

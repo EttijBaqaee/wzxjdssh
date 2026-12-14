@@ -126,7 +126,7 @@ func run() int {
 		}
 		if specified["d"] {
 			if delay < 1 || delay > 86400000 {
-				return c, fmt.Errorf("Delay must be 1..86400000 milliseconds")
+				return c, fmt.Errorf("delay must be 1..86400000 milliseconds")
 			}
 			c.Delay = time.Duration(delay) * time.Millisecond
 		}

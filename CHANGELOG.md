@@ -1,12 +1,21 @@
 # 更新日志
 
-按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)。
+按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.2)。
 
-<a id="release-2-4-1"></a>
+<a id="release-2-4-2"></a>
+
+## 2.4.2 更新说明
+
+2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.2)
+
+- **管理登录** 按可信代理解析出的来源 IP 分别限流。记录满时优先回收过期或失败次数较少的条目。达到限制时，服务返回实际剩余等待秒数。
+- **HTTPS 会话** 开启安全 Cookie 后，根路径使用 `__Host-` 前缀，子路径使用 `__Secure-` 前缀，保留原有访问范围。
+- **连接记录** 筛选和详情将用户名标为“客户端声明用户名”。客户端可以声明用户名而未提交凭据，用户名榜单仍按认证尝试统计。
+- **配置与存储** 配置文件中的 `ServerVersion` 和 `HostKeyDirectory` 支持用双引号保留 `#`。SQLite 检查点遇忙时，后台会重试。
 
 ## 2.4.1 更新说明
 
-2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)
+2026-12-14
 
 - **厚壳蜗牛图标** 将金色终端移到左上，诱饵杆固定在壳顶，右侧触角与终端分开。登录页、管理页和部署配置提示页随明暗主题切换图标。
 - **小尺寸显示** 加粗浏览器图标中的壳纹、诱饵杆和终端符号，简化细节。ICO 包含 16 至 256 像素的八种尺寸。

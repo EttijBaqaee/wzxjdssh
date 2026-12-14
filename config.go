@@ -139,7 +139,9 @@ func parseConfig(r io.Reader) (Config, error) {
 	line := 0
 	for scanner.Scan() {
 		line++
-		text := strings.TrimSpace(strings.SplitN(scanner.Text(), "#", 2)[0])
+		lineText := strings.TrimSpace(scanner.Text())
+		beforeComment, _, _ := strings.Cut(lineText, "#")
+		text := strings.TrimSpace(beforeComment)
 		if text == "" {
 			continue
 		}
@@ -153,6 +155,22 @@ func parseConfig(r io.Reader) (Config, error) {
 		}
 		seen[key] = true
 		value := strings.TrimSpace(text[len(key):])
+		// Preserve the existing syntax for bare values and inline comments.
+		// Quoted strings may contain a literal '#', including after a space.
+		if (key == "ServerVersion" || key == "HostKeyDirectory") && strings.HasPrefix(value, `"`) {
+			raw := strings.TrimSpace(lineText[len(key):])
+			quoted, err := strconv.QuotedPrefix(raw)
+			if err != nil {
+				return c, fmt.Errorf("line %d: %s: invalid quoted string", line, key)
+			}
+			if rest := strings.TrimSpace(raw[len(quoted):]); rest != "" && !strings.HasPrefix(rest, "#") {
+				return c, fmt.Errorf("line %d: %s: unexpected text after quoted string", line, key)
+			}
+			value, err = strconv.Unquote(quoted)
+			if err != nil || strings.ContainsAny(value, "\x00\r\n") {
+				return c, fmt.Errorf("line %d: %s: invalid quoted value", line, key)
+			}
+		}
 		var err error
 		setInt := func(dst *int) {
 			if len(parts) != 2 {

@@ -67,14 +67,13 @@ func (s *Store) ClearRecords(ctx context.Context) (int64, bool, error) {
 	s.budgetPruning = false
 	s.budgetCheckedAt = time.Time{}
 	s.budgetReclaimedAt = time.Time{}
-	if _, err = s.db.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`); err != nil {
+	if err = s.checkpointContext(ctx); err != nil {
 		return count, true, err
 	}
 	if _, err = s.db.ExecContext(ctx, `VACUUM`); err != nil {
 		return count, true, err
 	}
-	_, err = s.db.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`)
-	return count, true, err
+	return count, true, s.checkpointContext(ctx)
 }
 
 func (s *Server) clearRecords(ctx context.Context) (int64, bool, error) {

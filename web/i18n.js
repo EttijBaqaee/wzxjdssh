@@ -46,7 +46,7 @@
  "按连接次数统计完整 SSH 标识；未采集到标识的不计入。": "Full SSH identification strings ranked by connection count. Missing identifications are excluded.",
  "来源 IP": "Source IP",
  "精确匹配 IP": "Exact IP match",
- "尝试用户名": "Attempted username",
+ "客户端声明用户名": "Client-reported username",
  "精确匹配用户名": "Exact username match",
  "连接状态": "Connection status",
  "全部状态": "All statuses",

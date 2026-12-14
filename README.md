@@ -8,9 +8,9 @@
 
 默认完成版本交换、密钥交换、服务器签名和加密传输，再让认证请求等待后失败。认证延迟期间由对端主动断开的来源会被标记 1 小时；同一 IP 和客户端标识在冷却期间重连时，提交认证后先进行自适应随机等待，再收到成功消息，随后进入响应随机迟滞的隔离会话，模拟网络时快时慢和偶发停顿。不执行系统命令，也不提供真实 Shell、SFTP 或端口转发。
 
-当前版本：[**2.4.1**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)
+当前版本：[**2.4.2**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.2)
 
-镜像：`ghcr.io/ettijbaqaee/wzxjdssh:2.4.1`（Linux amd64），同时提供 `latest` 标签。
+镜像：`ghcr.io/ettijbaqaee/wzxjdssh:2.4.2`（Linux amd64），同时提供 `latest` 标签。
 
 默认 SSH 标识为 `SSH-2.0-OpenSSH_10.6p1`，对应 [OpenSSH 10.6p2 安全修复](https://www.openssh.com/txt/release-10.6p2)前的版本，不带 Debian 后缀；仅改变对外标识，底层仍使用 Go SSH 实现。非空 `WZXJDSSH_SERVER_VERSION` 可覆盖默认标识。
 
@@ -18,7 +18,7 @@
 
 **快速导航**
 
-- **了解项目**：[管理页面演示](#preview) · [更新说明](#release-2-4-1) · [完整更新日志](CHANGELOG.md)
+- **了解项目**：[管理页面演示](#preview) · [更新说明](#release-2-4-2) · [完整更新日志](CHANGELOG.md)
 - **部署与维护**：[Docker / 1Panel](#deployment) · [编排参数](#configuration) · [数据与运维](#operations)
 - **项目条款**：[开源许可](#license) · [隐私说明](#privacy) · [免责声明](#disclaimer)
 
@@ -26,22 +26,31 @@
 
 ## 管理页面演示
 
-[![v2.4.1 管理页面：厚壳蜗牛图标、连接统计、来访者 IP 与 ASN](docs/images/admin-console-2.4.1.png)](docs/images/admin-console-2.4.1.png)
+[![v2.4.2 管理页面：厚壳蜗牛图标、连接统计、来访者 IP 与 ASN](docs/images/admin-console-2.4.2.png)](docs/images/admin-console-2.4.2.png)
 
-v2.4.1 管理页面，展示连接统计、收发流量、趋势及实时连接榜单。图中使用示例地址、归属和连接数据，点击可查看原图。
+v2.4.2 管理页面，展示连接统计、收发流量、趋势及实时连接榜单。图中使用示例地址、归属和连接数据，点击可查看原图。
 
-<a id="release-2-4-1"></a>
+<a id="release-2-4-2"></a>
+
+## 2.4.2 更新说明
+
+2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.2)
+
+- **管理登录** 按可信代理解析出的来源 IP 分别限流。记录满时优先回收过期或失败次数较少的条目。达到限制时，服务返回实际剩余等待秒数。
+- **HTTPS 会话** 开启安全 Cookie 后，根路径使用 `__Host-` 前缀，子路径使用 `__Secure-` 前缀，保留原有访问范围。
+- **连接记录** 筛选和详情将用户名标为“客户端声明用户名”。客户端可以声明用户名而未提交凭据，用户名榜单仍按认证尝试统计。
+- **配置与存储** 配置文件中的 `ServerVersion` 和 `HostKeyDirectory` 支持用双引号保留 `#`。SQLite 检查点遇忙时，后台会重试。
+
+<details>
+<summary>历史版本更新说明（2.0.0–2.4.1）</summary>
 
 ## 2.4.1 更新说明
 
-2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)
+2026-12-14
 
 - **厚壳蜗牛图标** 将金色终端移到左上，诱饵杆固定在壳顶，右侧触角与终端分开。登录页、管理页和部署配置提示页随明暗主题切换图标。
 - **小尺寸显示** 加粗浏览器图标中的壳纹、诱饵杆和终端符号，简化细节。ICO 包含 16 至 256 像素的八种尺寸。
 - **主页演示** 中英文 README 使用白底 Logo，点击可查看 1024 像素方图。管理页面演示同步更新至 2.4.1。
-
-<details>
-<summary>历史版本更新说明（2.0.0–2.4.0）</summary>
 
 ## 2.4.0 更新说明
 
@@ -210,14 +219,14 @@ v2.4.1 管理页面，展示连接统计、收发流量、趋势及实时连接�
 
 配套文件：[compose.release.yaml](compose.release.yaml)、[环境参数示例](.env.example)、[完整编排文档](COMPOSE.zh-CN.md)。
 
-1. 使用 GitHub Container Registry 镜像 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.1`，无需自行构建。
+1. 使用 GitHub Container Registry 镜像 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.2`，无需自行构建。
 2. 在“容器 → 编排”创建编排，粘贴 `compose.release.yaml`；缺少镜像时会自动拉取。
 3. 在编排环境参数区设置至少 8 个字符且不含空白字符的 `WZXJDSSH_ADMIN_PASSWORD`，其他参数可使用默认值。
 4. 启动后确认容器健康状态。从指定端口连接时，应能完成 SSH 握手，认证随后被延迟拒绝。
 
 管理员配置不合格时，进程保持运行并暂停 SSH 和数据库服务，管理入口显示中英双语配置提示页，健康检查报告未就绪；启动时及此后每分钟输出一次双语错误日志。修正编排环境参数后重新创建容器。登录时点击提交会移除用户名与密码中的所有空白字符，输入过程中不处理。
 
-编排使用 `pull_policy: missing`，固定到 `2.4.1` 版本。离线部署可从 GitHub Release 下载镜像归档并在 1Panel 导入，随后将编排中的 `image` 改为 `wzxjdssh:2.4.1`、`pull_policy` 改为 `never`。也可在 1Panel 构建本仓库的 `Dockerfile`，最终阶段为正式镜像。
+编排使用 `pull_policy: missing`，固定到 `2.4.2` 版本。离线部署可从 GitHub Release 下载镜像归档并在 1Panel 导入，随后将编排中的 `image` 改为 `wzxjdssh:2.4.2`、`pull_policy` 改为 `never`。也可在 1Panel 构建本仓库的 `Dockerfile`，最终阶段为正式镜像。
 
 <a id="configuration"></a>
 
@@ -234,7 +243,7 @@ v2.4.1 管理页面，展示连接统计、收发流量、趋势及实时连接�
 | `WZXJDSSH_WEB_BASE_PATH` | 空，使用 `/` | 路径前缀，例如 `/sshpanel` |
 | `WZXJDSSH_WEB_SECURE_COOKIE` | `false` | 通过 HTTPS 访问时设置 `true` |
 | `WZXJDSSH_VISITOR_IP_URL` | `/get-my-ip` | 来访者 IP 接口路径或完整 HTTP(S) URL；独立于管理页面路径，修改时同步调整 Nginx，见[配置示例](COMPOSE.zh-CN.md#修改来访者-ip-接口路径) |
-| `WZXJDSSH_TRUSTED_PROXIES` | `127.0.0.1/32,::1/128` | 读取来访者转发头时信任的反代 IP/CIDR；`none` 忽略转发头 |
+| `WZXJDSSH_TRUSTED_PROXIES` | `127.0.0.1/32,::1/128` | 管理登录限流和来访者 IP 识别共用的可信反代 IP/CIDR；`none` 忽略转发头 |
 | `WZXJDSSH_RETENTION_DAYS` | `90` | 历史记录保留天数，范围 1–36500 |
 | `WZXJDSSH_DATABASE_MAX_MB` | `0`，不启用 | 数据库主文件、WAL、SHM 合计容量，单位 MiB；`1024` 为 1 GiB |
 | `WZXJDSSH_MAX_AUTH_TRIES` | `0` | 单连接认证次数上限；0 不限次数，范围 0–1000000 |
@@ -282,9 +291,9 @@ WZXJDSSH_ADMIN_PASSWORD=replace-with-your-own-long-password
 
 同 IP 并发标记在最后一条连接断开后默认闲置 1 小时冷却，期间重连重新计时；历史连接标签保留。
 
-升级至 2.4.1 时，拉取新镜像并将编排标签改为 `2.4.1`，重建容器，保留数据卷。
+升级至 2.4.2 时，拉取新镜像并将编排标签改为 `2.4.2`，重建容器，保留数据卷。
 
-如果已经部署过 2.4.1，需要接收同版本覆盖更新，请在 1Panel 先重新拉取镜像，再重新创建容器，并保留原项目名和两个数据卷。配套编排使用 `pull_policy: missing`，仅重启容器不会获取更新后的镜像。
+使用反代时，仅将实际代理地址填入 `WZXJDSSH_TRUSTED_PROXIES`，由最外层代理用客户端地址覆盖 `X-Forwarded-For` 和 `X-Real-IP`。HTTPS 部署请设置 `WZXJDSSH_WEB_SECURE_COOKIE=true`，升级后重新登录。
 
 从 2.3.0 升级，SQLite 结构版本仍为 4，数据卷和既有 SSH 策略保持兼容。来访者显示可使用默认接口；自定义接口或反代地址时设置 `WZXJDSSH_VISITOR_IP_URL` 与 `WZXJDSSH_TRUSTED_PROXIES`。从 2.2.0 升级时首次启动自动补齐收发汇总。历史删除、容量清理及清库会同步扣减流量。本版项目许可为 AGPLv3，详见 [LICENSE](LICENSE)。
 
@@ -320,7 +329,7 @@ WZXJDSSH_ADMIN_PASSWORD=replace-with-your-own-long-password
 | `ServerVersion` | SSH-2.0-OpenSSH_10.6p1 | 当前源码配置文件中的默认 SSH 标识 |
 | `LogLevel` | 0 | 0 重要事件，1 连接与认证事件，2 调试 |
 
-配置接受空格、Tab 和 `#` 注释。未知键、重复键、非法数值和打不开的显式配置文件均报错。非空策略环境变量覆盖配置文件，未设置或空值沿用文件；配套编排会展开为表中默认值。命令行选项覆盖相应配置与环境变量；`-v` 开启连接日志，`-vv` 开启调试日志。
+配置接受空格、Tab 和 `#` 注释。需要保留 `#` 时，请用双引号包住 `ServerVersion` 或 `HostKeyDirectory` 的完整值，例如 `ServerVersion "SSH-2.0-Example #7"`。未知键、重复键、非法数值和打不开的显式配置文件均报错。非空策略环境变量覆盖配置文件，未设置或空值沿用文件；配套编排会展开为表中默认值。命令行选项覆盖相应配置与环境变量；`-v` 开启连接日志，`-vv` 开启调试日志。
 
 **标识优先级：**非空 `WZXJDSSH_SERVER_VERSION` 环境变量覆盖配置文件中的 `ServerVersion`。配套编排始终传入该值，留空时展开为 `SSH-2.0-OpenSSH_10.6p1`。若通过挂载配置文件定制了 `ServerVersion`，应将编排参数也设置为同样的值，或移除服务 `environment` 中的这个变量。
 

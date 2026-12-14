@@ -1,6 +1,6 @@
-# wzxjdssh 2.4.1： 编排使用文档
+# wzxjdssh 2.4.2： 编排使用文档
 
-配套文件：[compose.release.yaml](compose.release.yaml)。已发布镜像为 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.1`，支持 Linux amd64；另提供 `latest` 标签。当前配套编排默认传入 `SSH-2.0-OpenSSH_10.6p1`，可以通过编排环境参数修改。
+配套文件：[compose.release.yaml](compose.release.yaml)。已发布镜像为 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.2`，支持 Linux amd64；另提供 `latest` 标签。当前配套编排默认传入 `SSH-2.0-OpenSSH_10.6p1`，可以通过编排环境参数修改。
 
 2.2.0 镜像、配置文件和配套编排的默认标识统一为 `SSH-2.0-OpenSSH_10.6p1`。已有编排若显式填写了旧标识，升级时需要移除该值以沿用新默认，或将其改为 `SSH-2.0-OpenSSH_10.6p1`。这里只修改横幅字符串，不改变底层 SSH 实现。
 
@@ -10,7 +10,7 @@
 
 来访者 IP 接口默认 `/get-my-ip`，可用 `WZXJDSSH_VISITOR_IP_URL` 修改，见[修改接口路径的编排与 Nginx 示例](#修改来访者-ip-接口路径)。
 
-离线环境可下载 GitHub Release 中的镜像归档，在 1Panel 导入，再将 `image` 改为 `wzxjdssh:2.4.1`、`pull_policy` 改为 `never`。
+离线环境可下载 GitHub Release 中的镜像归档，在 1Panel 导入，再将 `image` 改为 `wzxjdssh:2.4.2`、`pull_policy` 改为 `never`。
 
 ## 端口映射
 
@@ -139,7 +139,9 @@ WZXJDSSH_WEB_BASE_PATH=/sshpanel
 WZXJDSSH_WEB_SECURE_COOKIE=true
 ```
 
-反代位于宿主机时，Nginx location 示例：
+管理登录限流与来访者 IP 显示共用 `WZXJDSSH_TRUSTED_PROXIES`。只填应用实际信任的代理地址。单层代理应覆盖两个转发头。多层代理在最外层覆盖，后续可信代理逐层追加地址。没有可用转发信息时按直接连接地址计数。使用 HTTPS 时请显式开启安全 Cookie，升级后重新登录。
+
+宿主机上的单层 Nginx 可使用以下设置。
 
 ```nginx
 location = /sshpanel {
@@ -150,6 +152,7 @@ location /sshpanel/ {
     proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
     proxy_http_version 1.1;
 }
 ```
@@ -178,7 +181,7 @@ location = /get-my-ip {
 }
 ```
 
-原网页反代中保留 `proxy_set_header X-Real-IP $remote_addr;`；使用多级代理时可加 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`，并在编排中填写实际代理的 IP/CIDR。host 模式下本机 Nginx 通常使用默认回环地址；Docker 网桥反代需要显式填写应用实际看到的代理地址。不要为方便而信任所有公网来源。CDN 后的 `$remote_addr` 需先由 Nginx 的可信 real-ip 配置正确还原。
+多层反代的内层代理可使用 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` 追加上一跳地址。host 模式下本机 Nginx 通常使用默认回环地址；Docker 网桥反代需要显式填写应用实际看到的代理地址。不要为方便而信任所有公网来源。CDN 后的 `$remote_addr` 需先由 Nginx 的可信 real-ip 配置正确还原。
 
 ### 修改来访者 IP 接口路径
 
@@ -250,7 +253,7 @@ environment:
 
 | 字段 | 当前值 | 用途 |
 | --- | --- | --- |
-| image | ghcr.io/ettijbaqaee/wzxjdssh:2.4.1 | 固定 GHCR 镜像版本 |
+| image | ghcr.io/ettijbaqaee/wzxjdssh:2.4.2 | 固定 GHCR 镜像版本 |
 | pull_policy | missing | 本地没有镜像时从 GHCR 拉取 |
 | container_name | wzxjdssh | 固定容器名；同一宿主机部署多份时需分别命名或移除此字段 |
 | restart | unless-stopped | 自动恢复容器；手动停止后保持停止 |
@@ -282,9 +285,9 @@ environment:
 
 若改用宿主机目录挂载 `/data`，该目录需允许容器 UID/GID `65532:65532` 读写。命名卷由 Docker 使用镜像内目录的属主和权限初始化。
 
-升级 2.4.1：先确认管理员密码至少 8 个字符且无空白，用户名无空白；在 1Panel 拉取新版本镜像，修改原编排标签并重新创建容器，保留原密钥和数据库卷。
+升级 2.4.2：先确认管理员密码至少 8 个字符且无空白，用户名无空白；在 1Panel 拉取新版本镜像，修改原编排标签并重新创建容器，保留原密钥和数据库卷。
 
-2.3.x 升级至 2.4.1，SQLite 结构版本仍为 4，无需变更数据卷或 SSH 参数。来访者显示的两个参数见上方表格；默认接口为 `/get-my-ip`，默认仅信任回环反代。从 2.2.0 升级时首次启动自动补齐收发汇总。总发送 / 总接收随历史删除、容量清理和清库同步变化。趋势图支持悬停、触屏和键盘查看实际数值。本版采用 AGPLv3，见 [LICENSE](LICENSE)。
+从 2.3.x 或 2.4.x 升级至 2.4.2，SQLite 结构版本仍为 4，无需变更数据卷或 SSH 参数。来访者显示的两个参数见上方表格；默认接口为 `/get-my-ip`，默认仅信任回环反代。从 2.2.0 升级时首次启动自动补齐收发汇总。总发送 / 总接收随历史删除、容量清理和清库同步变化。趋势图支持悬停、触屏和键盘查看实际数值。本版采用 AGPLv3，见 [LICENSE](LICENSE)。
 
 ## 自定义配置
 
@@ -304,6 +307,8 @@ volumes:
 ```
 
 此处 `volumes` 和 `environment` 均与原服务中的同名键合并，不要重复声明。配置文件名为 `wzxjdssh.conf`，时间单位为毫秒，例如 `Delay 10000` 表示每次认证等待 10 秒。
+
+配置文件中，双引号外的 `#` 开始注释。`ServerVersion` 和 `HostKeyDirectory` 允许将完整值放在双引号中，例如 `ServerVersion "SSH-2.0-Example #7" # 备注`。引号必须闭合。编排环境变量仍按原有方式填写。
 
 非空 `WZXJDSSH_SERVER_VERSION` 优先于文件中的 `ServerVersion`。使用当前配套编排时，留空的编排参数会展开为 `SSH-2.0-OpenSSH_10.6p1`；要使用自定义配置文件里的其他标识，需要同步设置编排参数，或移除服务 `environment` 中的 `WZXJDSSH_SERVER_VERSION`。
 
@@ -376,7 +381,7 @@ volumes:
 
 City、ASN 从 [PBH-BTN/GeoLite.mmdb](https://github.com/PBH-BTN/GeoLite.mmdb/releases) 下载；GeoCN 优先从 [ljxi/GeoCN](https://github.com/ljxi/GeoCN/releases) 上游下载，失败后依次回退 PBH-BTN raw 和 Release 地址。首次下载未完成时明确显示“归属数据库尚未就绪”，不阻塞 SSH；可离线将三库分别以 `GeoLite2-City.mmdb`、`GeoLite2-ASN.mmdb`、`GeoCN.mmdb` 放入 `ipdb/` 并关闭自动更新。
 
-已有编排只需将镜像改为 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.1` 并保留原数据挂载；新参数可省略，默认值生效。host 模式、SSH 22、Web 2223、`/wzxjdssh/` 路径均沿用原配置。IP 库位于现有 records 挂载内，不受 SQLite 容量上限或清库按钮影响，需另预留约 70 MiB 及更新临时空间。
+已有编排只需将镜像改为 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.2` 并保留原数据挂载；新参数可省略，默认值生效。host 模式、SSH 22、Web 2223、`/wzxjdssh/` 路径均沿用原配置。IP 库位于现有 records 挂载内，不受 SQLite 容量上限或清库按钮影响，需另预留约 70 MiB 及更新临时空间。
 
 ### 2.0.6 仿真响应核验
 

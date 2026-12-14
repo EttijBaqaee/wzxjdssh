@@ -10,7 +10,7 @@ A Docker-deployed SSH honeypot with real SSHv2 negotiation, delayed authenticati
 
 The icon combines a slow snail, a shell-mounted terminal lure and a reinforced shell: delayed responses, SSH deception and resilience under sustained connections.
 
-Current release: [**2.4.1**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.1` for Linux amd64. The `latest` tag is also available.
+Current release: [**2.4.2**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.2). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.2` for Linux amd64. The `latest` tag is also available.
 
 The default SSH identification is `SSH-2.0-OpenSSH_10.6p1`, the version before the [OpenSSH 10.6p2 security fix](https://www.openssh.com/txt/release-10.6p2), without a Debian suffix. Only the advertised identification changes; the underlying implementation remains Go SSH. A non-empty `WZXJDSSH_SERVER_VERSION` overrides the default.
 
@@ -18,7 +18,7 @@ Settings shows the active SSH banner above Clear database. Confirm the administr
 
 **Quick navigation**
 
-- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-1) · [Full changelog](CHANGELOG.md)
+- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-2) · [Full changelog](CHANGELOG.md)
 - **Deployment:** [Docker and 1Panel](#deployment) · [Configuration and storage](#configuration) · [Upgrades](#upgrades)
 - **Project terms:** [License](#license) · [Privacy notice](#privacy) · [Disclaimer](#disclaimer)
 
@@ -26,22 +26,31 @@ Settings shows the active SSH banner above Clear database. Confirm the administr
 
 ## Management console preview
 
-[![v2.4.1 console with reinforced snail icon, connection statistics, visitor IP and ASN](docs/images/admin-console-2.4.1.en.png)](docs/images/admin-console-2.4.1.en.png)
+[![v2.4.2 console with reinforced snail icon, connection statistics, visitor IP and ASN](docs/images/admin-console-2.4.2.en.png)](docs/images/admin-console-2.4.2.en.png)
 
-The v2.4.1 console shows connection statistics, traffic, trends and live connection rankings. The image uses example addresses, attribution and connection data. Click to open the full image.
+The v2.4.2 console shows connection statistics, traffic, trends and live connection rankings. The image uses example addresses, attribution and connection data. Click to open the full image.
 
-<a id="release-2-4-1"></a>
+<a id="release-2-4-2"></a>
+
+## 2.4.2 Release notes
+
+2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.2)
+
+- **Admin sign-in** Login limits use the client IP resolved through trusted proxies. When the table fills up, expired entries and sources with fewer failures are removed first. The server returns the remaining wait in seconds.
+- **HTTPS sessions** Secure cookies use `__Host-` at the root and `__Secure-` under a path prefix. The cookie path stays the same.
+- **Connection records** Filters and details now say “Client-reported username”. A client can supply a username without credentials. Username rankings still count authentication attempts.
+- **Configuration and storage** Double quotes preserve `#` in `ServerVersion` and `HostKeyDirectory` in the configuration file. Background maintenance retries busy SQLite checkpoints.
+
+<details>
+<summary>Previous release notes (2.0.0–2.4.1)</summary>
 
 ## 2.4.1 Release notes
 
-2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)
+2026-12-14
 
 - **Reinforced snail icon** The gold terminal now sits above the shell on the left, clear of the antennae. The sign-in page, console and deployment guidance page switch icons with the theme.
 - **Small icons** Heavier strokes and fewer details keep the spiral, support and terminal prompt distinct. The ICO file includes eight sizes from 16 to 256 pixels.
 - **Homepage preview** Both READMEs now display a logo on white. Click it to open the 1024 px square image. Console screenshots show version 2.4.1.
-
-<details>
-<summary>Previous release notes (2.0.0–2.4.0)</summary>
 
 ## 2.4.0 Release notes
 
@@ -221,7 +230,7 @@ To change `/get-my-ip`, set `WZXJDSSH_VISITOR_IP_URL=/visitor-ip` in the 1Panel 
 | Web listener | `:2223`; the supplied Compose binds the published port to `127.0.0.1` |
 | Web base path | `/wzxjdssh/` in the supplied Compose |
 | Visitor IP endpoint | `WZXJDSSH_VISITOR_IP_URL=/get-my-ip`; configurable independently of the web base path |
-| Trusted visitor proxies | `WZXJDSSH_TRUSTED_PROXIES=127.0.0.1/32,::1/128`; set actual proxy IPs/CIDRs or `none` |
+| Trusted proxies for sign-in and visitor IPs | `WZXJDSSH_TRUSTED_PROXIES=127.0.0.1/32,::1/128`; set actual proxy IPs/CIDRs or `none` |
 | Authentication / banner delay | `10000` milliseconds; the first banner line also waits |
 | Delay jitter | `10%`, configurable from 0 to 50 |
 | Banner line length | 32 bytes including CRLF; range 3–255 |
@@ -287,9 +296,9 @@ After sign-in, the console checks the latest stable GitHub release. A newer vers
 
 Checks have an 8-second timeout and one request in flight, use ETag and cache successful results for one hour. Automatic retries after failure wait ten minutes; manual checks are limited to one every 30 seconds. Failures preserve the last valid result and display a reason. Draft and prerelease versions are excluded.
 
-To upgrade to **2.4.1**, pull `ghcr.io/ettijbaqaee/wzxjdssh:2.4.1`, change the original Compose image tag, and recreate the service while keeping its data volumes and project name. No new environment variables are needed for language or theme controls. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
+To upgrade to **2.4.2**, pull `ghcr.io/ettijbaqaee/wzxjdssh:2.4.2`, change the original Compose image tag, and recreate the service while keeping its data volumes and project name. No new environment variables are needed for language or theme controls. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
 
-If you already run 2.4.1 and want a same-version update, pull the image again in 1Panel, then recreate the container while keeping the original project name and both data volumes. The supplied Compose file uses `pull_policy: missing`; restarting the container alone does not fetch a refreshed image.
+Behind a reverse proxy, list only the actual proxy addresses in `WZXJDSSH_TRUSTED_PROXIES`. Have the public-facing proxy overwrite both `X-Forwarded-For` and `X-Real-IP` with the client address. Set `WZXJDSSH_WEB_SECURE_COOKIE=true` for HTTPS and sign in again after upgrading. Use double quotes around configuration file values containing `#`, for example `ServerVersion "SSH-2.0-Example #7"`.
 
 Upgrading from 2.3.0 keeps SQLite schema version 4, existing data volumes and SSH settings. Visitor display uses the default endpoint unless `WZXJDSSH_VISITOR_IP_URL` is changed; configure `WZXJDSSH_TRUSTED_PROXIES` for the actual proxy addresses. Upgrading from 2.2.0 also backfills traffic summaries on first startup. The project is licensed under AGPLv3; see [LICENSE](LICENSE).
 

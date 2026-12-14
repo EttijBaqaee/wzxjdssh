@@ -248,7 +248,7 @@ func (w *Web) Handler() http.Handler {
 	mux.HandleFunc("GET /api/ips", w.protected(w.ips))
 	mux.HandleFunc("GET /api/connections/{id}", w.protected(w.detail))
 	files, _ := fs.Sub(webFiles, "web")
-	for name, kind := range map[string]string{"logo.svg": "image/svg+xml", "favicon.svg": "image/svg+xml", "favicon.ico": "image/x-icon", "apple-touch-icon.png": "image/png"} {
+	for name, kind := range map[string]string{"logo.svg": "image/svg+xml", "logo-light.svg": "image/svg+xml", "favicon.svg": "image/svg+xml", "favicon.ico": "image/x-icon", "apple-touch-icon.png": "image/png"} {
 		mux.HandleFunc("GET /"+name, func(rw http.ResponseWriter, r *http.Request) {
 			data, _ := fs.ReadFile(files, name)
 			rw.Header().Set("Content-Type", kind)

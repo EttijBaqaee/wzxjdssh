@@ -1,9 +1,6 @@
 # wzxjdssh
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/brand-dark.svg">
-  <img src="docs/images/brand-light.svg" alt="wzxjdssh · SSH Tarpit" width="480">
-</picture>
+<a href="docs/images/logo-white.png"><img src="docs/images/brand-white.png" alt="wzxjdssh · SSH Tarpit logo on white" width="480"></a>
 
 [![中文](https://img.shields.io/badge/Language-中文-087f79)](README.md) [![English](https://img.shields.io/badge/Language-English-087f79)](README.en.md)
 
@@ -13,7 +10,7 @@ A Docker-deployed SSH honeypot with real SSHv2 negotiation, delayed authenticati
 
 The icon combines a slow snail, a shell-mounted terminal lure and a reinforced shell: delayed responses, SSH deception and resilience under sustained connections.
 
-Current release: [**2.4.0**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.0). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.0` for Linux amd64. The `latest` tag is also available.
+Current release: [**2.4.1**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.1` for Linux amd64. The `latest` tag is also available.
 
 The default SSH identification is `SSH-2.0-OpenSSH_10.6p1`, the version before the [OpenSSH 10.6p2 security fix](https://www.openssh.com/txt/release-10.6p2), without a Debian suffix. Only the advertised identification changes; the underlying implementation remains Go SSH. A non-empty `WZXJDSSH_SERVER_VERSION` overrides the default.
 
@@ -21,7 +18,7 @@ Settings shows the active SSH banner above Clear database. Confirm the administr
 
 **Quick navigation**
 
-- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-0) · [Full changelog](CHANGELOG.md)
+- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-1) · [Full changelog](CHANGELOG.md)
 - **Deployment:** [Docker and 1Panel](#deployment) · [Configuration and storage](#configuration) · [Upgrades](#upgrades)
 - **Project terms:** [License](#license) · [Privacy notice](#privacy) · [Disclaimer](#disclaimer)
 
@@ -29,15 +26,26 @@ Settings shows the active SSH banner above Clear database. Confirm the administr
 
 ## Management console preview
 
-[![v2.4.0 console with reinforced snail icon, connection statistics, visitor IP and ASN](docs/images/admin-console-2.4.0.en.png)](docs/images/admin-console-2.4.0.en.png)
+[![v2.4.1 console with reinforced snail icon, connection statistics, visitor IP and ASN](docs/images/admin-console-2.4.1.en.png)](docs/images/admin-console-2.4.1.en.png)
 
-The v2.4.0 console shows connection statistics, traffic, trends and live connection rankings. The image uses example addresses, attribution and connection data. Click to open the full image.
+The v2.4.1 console shows connection statistics, traffic, trends and live connection rankings. The image uses example addresses, attribution and connection data. Click to open the full image.
 
-<a id="release-2-4-0"></a>
+<a id="release-2-4-1"></a>
+
+## 2.4.1 Release notes
+
+2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)
+
+- **Reinforced snail icon** The gold terminal now sits above the shell on the left, clear of the antennae. The sign-in page, console and deployment guidance page switch icons with the theme.
+- **Small icons** Heavier strokes and fewer details keep the spiral, support and terminal prompt distinct. The ICO file includes eight sizes from 16 to 256 pixels.
+- **Homepage preview** Both READMEs now display a logo on white. Click it to open the 1024 px square image. Console screenshots show version 2.4.1.
+
+<details>
+<summary>Previous release notes (2.0.0–2.4.0)</summary>
 
 ## 2.4.0 Release notes
 
-2026-12-10 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.0)
+2026-12-10
 
 - **Administrator configuration**: `WZXJDSSH_ADMIN_PASSWORD` is required, must contain at least 8 characters and must not contain whitespace. `WZXJDSSH_ADMIN_USERNAME` must not contain whitespace and defaults to `admin` when empty.
 - **Deployment guidance**: Invalid configuration keeps the container running while pausing SSH and database initialization. The management URL displays bilingual correction steps in the project style. Bilingual errors appear at startup and every minute; the paused state is shown in red.
@@ -45,11 +53,6 @@ The v2.4.0 console shows connection statistics, traffic, trends and live connect
 - **Whitespace handling**: Clicking Sign in or pressing Enter removes all whitespace from the username and password. Typing and pasting preserve the original input until submission.
 - **Smaller runtime image**: The build includes only required source and resources and removes unused styles. The non-root scratch runtime image is about 21.6 MiB for Linux amd64; the offline compressed archive is about 6.4 MiB.
 - **Documentation and previews**: Both READMEs show the current management console on the homepage and explain the sign-in layout, configuration rules and same-version image updates. Historical notes contain text only.
-
-**Upgrade:** Check the administrator credentials before recreating the service. For a same-version refresh, pull the image again first and keep the original project name and both data volumes.
-
-<details>
-<summary>Previous release notes (2.0.0–2.3.1)</summary>
 
 ## 2.3.1 Release notes
 
@@ -284,9 +287,9 @@ After sign-in, the console checks the latest stable GitHub release. A newer vers
 
 Checks have an 8-second timeout and one request in flight, use ETag and cache successful results for one hour. Automatic retries after failure wait ten minutes; manual checks are limited to one every 30 seconds. Failures preserve the last valid result and display a reason. Draft and prerelease versions are excluded.
 
-To upgrade to **2.4.0**, pull `ghcr.io/ettijbaqaee/wzxjdssh:2.4.0`, change the original Compose image tag, and recreate the service while keeping its data volumes and project name. No new environment variables are needed for language or theme controls. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
+To upgrade to **2.4.1**, pull `ghcr.io/ettijbaqaee/wzxjdssh:2.4.1`, change the original Compose image tag, and recreate the service while keeping its data volumes and project name. No new environment variables are needed for language or theme controls. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
 
-If you already run 2.4.0 and want a same-version update, pull the image again in 1Panel, then recreate the container while keeping the original project name and both data volumes. The supplied Compose file uses `pull_policy: missing`; restarting the container alone does not fetch a refreshed image.
+If you already run 2.4.1 and want a same-version update, pull the image again in 1Panel, then recreate the container while keeping the original project name and both data volumes. The supplied Compose file uses `pull_policy: missing`; restarting the container alone does not fetch a refreshed image.
 
 Upgrading from 2.3.0 keeps SQLite schema version 4, existing data volumes and SSH settings. Visitor display uses the default endpoint unless `WZXJDSSH_VISITOR_IP_URL` is changed; configure `WZXJDSSH_TRUSTED_PROXIES` for the actual proxy addresses. Upgrading from 2.2.0 also backfills traffic summaries on first startup. The project is licensed under AGPLv3; see [LICENSE](LICENSE).
 

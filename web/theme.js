@@ -7,6 +7,10 @@
   function apply() {
     const dark = (chosen || (browserTheme.matches ? 'dark' : 'light')) === 'dark';
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    const logo = dark ? 'logo.svg' : 'logo-light.svg';
+    document.querySelectorAll('img.brandmark').forEach(img => {
+      if (img.getAttribute('src') !== logo) img.src = logo;
+    });
     document.querySelectorAll('[data-theme-toggle]').forEach(button => {
       button.textContent = dark ? t('☀ 明亮模式') : t('☾ 暗黑模式');
       button.setAttribute('aria-label', dark ? t('切换到明亮模式') : t('切换到暗黑模式'));

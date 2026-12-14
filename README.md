@@ -1,9 +1,6 @@
 # wzxjdssh
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/brand-dark.svg">
-  <img src="docs/images/brand-light.svg" alt="wzxjdssh · SSH Tarpit" width="480">
-</picture>
+<a href="docs/images/logo-white.png"><img src="docs/images/brand-white.png" alt="wzxjdssh · SSH Tarpit 白底标志" width="480"></a>
 
 [![中文](https://img.shields.io/badge/Language-中文-087f79)](README.md) [![English](https://img.shields.io/badge/Language-English-087f79)](README.en.md)
 
@@ -11,9 +8,9 @@
 
 默认完成版本交换、密钥交换、服务器签名和加密传输，再让认证请求等待后失败。认证延迟期间由对端主动断开的来源会被标记 1 小时；同一 IP 和客户端标识在冷却期间重连时，提交认证后先进行自适应随机等待，再收到成功消息，随后进入响应随机迟滞的隔离会话，模拟网络时快时慢和偶发停顿。不执行系统命令，也不提供真实 Shell、SFTP 或端口转发。
 
-当前版本：[**2.4.0**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.0)
+当前版本：[**2.4.1**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)
 
-镜像：`ghcr.io/ettijbaqaee/wzxjdssh:2.4.0`（Linux amd64），同时提供 `latest` 标签。
+镜像：`ghcr.io/ettijbaqaee/wzxjdssh:2.4.1`（Linux amd64），同时提供 `latest` 标签。
 
 默认 SSH 标识为 `SSH-2.0-OpenSSH_10.6p1`，对应 [OpenSSH 10.6p2 安全修复](https://www.openssh.com/txt/release-10.6p2)前的版本，不带 Debian 后缀；仅改变对外标识，底层仍使用 Go SSH 实现。非空 `WZXJDSSH_SERVER_VERSION` 可覆盖默认标识。
 
@@ -21,7 +18,7 @@
 
 **快速导航**
 
-- **了解项目**：[管理页面演示](#preview) · [更新说明](#release-2-4-0) · [完整更新日志](CHANGELOG.md)
+- **了解项目**：[管理页面演示](#preview) · [更新说明](#release-2-4-1) · [完整更新日志](CHANGELOG.md)
 - **部署与维护**：[Docker / 1Panel](#deployment) · [编排参数](#configuration) · [数据与运维](#operations)
 - **项目条款**：[开源许可](#license) · [隐私说明](#privacy) · [免责声明](#disclaimer)
 
@@ -29,15 +26,26 @@
 
 ## 管理页面演示
 
-[![v2.4.0 管理页面：厚壳蜗牛图标、连接统计、来访者 IP 与 ASN](docs/images/admin-console-2.4.0.png)](docs/images/admin-console-2.4.0.png)
+[![v2.4.1 管理页面：厚壳蜗牛图标、连接统计、来访者 IP 与 ASN](docs/images/admin-console-2.4.1.png)](docs/images/admin-console-2.4.1.png)
 
-v2.4.0 管理页面，展示连接统计、收发流量、趋势及实时连接榜单。图中使用示例地址、归属和连接数据，点击可查看原图。
+v2.4.1 管理页面，展示连接统计、收发流量、趋势及实时连接榜单。图中使用示例地址、归属和连接数据，点击可查看原图。
 
-<a id="release-2-4-0"></a>
+<a id="release-2-4-1"></a>
+
+## 2.4.1 更新说明
+
+2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)
+
+- **厚壳蜗牛图标** 将金色终端移到左上，诱饵杆固定在壳顶，右侧触角与终端分开。登录页、管理页和部署配置提示页随明暗主题切换图标。
+- **小尺寸显示** 加粗浏览器图标中的壳纹、诱饵杆和终端符号，简化细节。ICO 包含 16 至 256 像素的八种尺寸。
+- **主页演示** 中英文 README 使用白底 Logo，点击可查看 1024 像素方图。管理页面演示同步更新至 2.4.1。
+
+<details>
+<summary>历史版本更新说明（2.0.0–2.4.0）</summary>
 
 ## 2.4.0 更新说明
 
-2026-12-10 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.0)
+2026-12-10
 
 - **管理员配置规则**：`WZXJDSSH_ADMIN_PASSWORD` 改为必填，至少 8 个字符且不得含空白；`WZXJDSSH_ADMIN_USERNAME` 不得含空白，留空仍使用 `admin`。
 - **部署配置提示页**：配置不合格时保持容器运行，暂停 SSH 和数据库初始化，在原管理入口显示项目风格的中英双语修正提示；启动时及此后每分钟输出双语错误，暂停状态使用红色标识。
@@ -45,11 +53,6 @@ v2.4.0 管理页面，展示连接统计、收发流量、趋势及实时连接�
 - **登录空白处理**：点击登录或按回车提交时，删除用户名与密码中的全部空白字符；输入过程中保留原样。
 - **运行镜像精简**：镜像构建仅引入运行必需的源码和资源，清理废弃样式，继续采用非 root 的 scratch 运行层；Linux amd64 镜像约 21.6 MiB，离线压缩包约 6.4 MiB。
 - **文档与页面演示**：中英文 README 在主页展示新版管理页面，补充登录布局、配置规则与同版本重新拉取镜像的说明，历史更新仅保留文字。
-
-**升级提示：**先确认管理员密码符合新规则，再重新创建容器；已部署同版本时先重新拉取镜像，并保留原项目名和两个数据卷。
-
-<details>
-<summary>历史版本更新说明（2.0.0–2.3.1）</summary>
 
 ## 2.3.1 更新说明
 
@@ -207,14 +210,14 @@ v2.4.0 管理页面，展示连接统计、收发流量、趋势及实时连接�
 
 配套文件：[compose.release.yaml](compose.release.yaml)、[环境参数示例](.env.example)、[完整编排文档](COMPOSE.zh-CN.md)。
 
-1. 使用 GitHub Container Registry 镜像 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.0`，无需自行构建。
+1. 使用 GitHub Container Registry 镜像 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.1`，无需自行构建。
 2. 在“容器 → 编排”创建编排，粘贴 `compose.release.yaml`；缺少镜像时会自动拉取。
 3. 在编排环境参数区设置至少 8 个字符且不含空白字符的 `WZXJDSSH_ADMIN_PASSWORD`，其他参数可使用默认值。
 4. 启动后确认容器健康状态。从指定端口连接时，应能完成 SSH 握手，认证随后被延迟拒绝。
 
 管理员配置不合格时，进程保持运行并暂停 SSH 和数据库服务，管理入口显示中英双语配置提示页，健康检查报告未就绪；启动时及此后每分钟输出一次双语错误日志。修正编排环境参数后重新创建容器。登录时点击提交会移除用户名与密码中的所有空白字符，输入过程中不处理。
 
-编排使用 `pull_policy: missing`，固定到 `2.4.0` 版本。离线部署可从 GitHub Release 下载镜像归档并在 1Panel 导入，随后将编排中的 `image` 改为 `wzxjdssh:2.4.0`、`pull_policy` 改为 `never`。也可在 1Panel 构建本仓库的 `Dockerfile`，最终阶段为正式镜像。
+编排使用 `pull_policy: missing`，固定到 `2.4.1` 版本。离线部署可从 GitHub Release 下载镜像归档并在 1Panel 导入，随后将编排中的 `image` 改为 `wzxjdssh:2.4.1`、`pull_policy` 改为 `never`。也可在 1Panel 构建本仓库的 `Dockerfile`，最终阶段为正式镜像。
 
 <a id="configuration"></a>
 
@@ -279,9 +282,9 @@ WZXJDSSH_ADMIN_PASSWORD=replace-with-your-own-long-password
 
 同 IP 并发标记在最后一条连接断开后默认闲置 1 小时冷却，期间重连重新计时；历史连接标签保留。
 
-升级至 2.4.0 时，拉取新镜像并将编排标签改为 `2.4.0`，重建容器，保留数据卷。
+升级至 2.4.1 时，拉取新镜像并将编排标签改为 `2.4.1`，重建容器，保留数据卷。
 
-如果已经部署过 2.4.0，需要接收同版本覆盖更新，请在 1Panel 先重新拉取镜像，再重新创建容器，并保留原项目名和两个数据卷。配套编排使用 `pull_policy: missing`，仅重启容器不会获取更新后的镜像。
+如果已经部署过 2.4.1，需要接收同版本覆盖更新，请在 1Panel 先重新拉取镜像，再重新创建容器，并保留原项目名和两个数据卷。配套编排使用 `pull_policy: missing`，仅重启容器不会获取更新后的镜像。
 
 从 2.3.0 升级，SQLite 结构版本仍为 4，数据卷和既有 SSH 策略保持兼容。来访者显示可使用默认接口；自定义接口或反代地址时设置 `WZXJDSSH_VISITOR_IP_URL` 与 `WZXJDSSH_TRUSTED_PROXIES`。从 2.2.0 升级时首次启动自动补齐收发汇总。历史删除、容量清理及清库会同步扣减流量。本版项目许可为 AGPLv3，详见 [LICENSE](LICENSE)。
 

@@ -94,7 +94,7 @@ func deploymentHandler(c RuntimeConfig, issues []deploymentIssue) http.Handler {
 		path := strings.TrimPrefix(r.URL.Path, base)
 		if r.Method == http.MethodGet || r.Method == http.MethodHead {
 			switch path {
-			case "/style.css", "/theme.js", "/i18n.js", "/logo.svg", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png":
+			case "/style.css", "/theme.js", "/i18n.js", "/logo.svg", "/logo-light.svg", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png":
 				data, err := webFiles.ReadFile("web" + path)
 				if err != nil {
 					http.NotFound(rw, r)

@@ -1,12 +1,20 @@
 # 更新日志
 
-按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.0)。
+按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)。
 
-<a id="release-2-4-0"></a>
+<a id="release-2-4-1"></a>
+
+## 2.4.1 更新说明
+
+2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.1)
+
+- **厚壳蜗牛图标** 将金色终端移到左上，诱饵杆固定在壳顶，右侧触角与终端分开。登录页、管理页和部署配置提示页随明暗主题切换图标。
+- **小尺寸显示** 加粗浏览器图标中的壳纹、诱饵杆和终端符号，简化细节。ICO 包含 16 至 256 像素的八种尺寸。
+- **主页演示** 中英文 README 使用白底 Logo，点击可查看 1024 像素方图。管理页面演示同步更新至 2.4.1。
 
 ## 2.4.0 更新说明
 
-2026-12-10 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.0)
+2026-12-10
 
 - **管理员配置规则**：`WZXJDSSH_ADMIN_PASSWORD` 改为必填，至少 8 个字符且不得含空白；`WZXJDSSH_ADMIN_USERNAME` 不得含空白，留空仍使用 `admin`。
 - **部署配置提示页**：配置不合格时保持容器运行，暂停 SSH 和数据库初始化，在原管理入口显示项目风格的中英双语修正提示；启动时及此后每分钟输出双语错误，暂停状态使用红色标识。

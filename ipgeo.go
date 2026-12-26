@@ -38,13 +38,18 @@ var geoNames = [3]string{"GeoLite2-City", "GeoLite2-ASN", "GeoCN"}
 
 func geoConfig(databasePath string, lookup func(string) string) (GeoConfig, error) {
 	c := GeoConfig{Enabled: true, Directory: filepath.Join(filepath.Dir(databasePath), "ipdb"), AutoUpdate: true, UpdateDays: 45, CacheSize: 300, CacheTTL: 5 * time.Minute}
-	for key, dst := range map[string]*bool{"ENABLED": &c.Enabled, "AUTO_UPDATE": &c.AutoUpdate} {
-		if v := lookup("WZXJDSSH_IPDB_" + key); v != "" {
+	var issues []deploymentIssue
+	for _, opt := range []struct {
+		key string
+		dst *bool
+	}{{"WZXJDSSH_IPDB_ENABLED", &c.Enabled}, {"WZXJDSSH_IPDB_AUTO_UPDATE", &c.AutoUpdate}} {
+		if v := lookup(opt.key); v != "" {
 			b, err := strconv.ParseBool(v)
 			if err != nil {
-				return c, fmt.Errorf("WZXJDSSH_IPDB_%s must be true or false", key)
+				issues = append(issues, booleanIssue(opt.key, *opt.dst))
+				continue
 			}
-			*dst = b
+			*opt.dst = b
 		}
 	}
 	if v := lookup("WZXJDSSH_IPDB_DIRECTORY"); v != "" {
@@ -58,7 +63,8 @@ func geoConfig(databasePath string, lookup func(string) string) (GeoConfig, erro
 		if v := lookup("WZXJDSSH_IPDB_" + o.key); v != "" {
 			n, err := strconv.Atoi(v)
 			if err != nil || n < o.min || n > o.max {
-				return c, fmt.Errorf("WZXJDSSH_IPDB_%s must be %d..%d", o.key, o.min, o.max)
+				issues = append(issues, rangeIssue("WZXJDSSH_IPDB_"+o.key, o.min, o.max, *o.dst))
+				continue
 			}
 			*o.dst = n
 		}
@@ -66,9 +72,10 @@ func geoConfig(databasePath string, lookup func(string) string) (GeoConfig, erro
 	if v := lookup("WZXJDSSH_IPDB_CACHE_TTL_SECONDS"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > 86400 {
-			return c, fmt.Errorf("WZXJDSSH_IPDB_CACHE_TTL_SECONDS must be 1..86400")
+			issues = append(issues, rangeIssue("WZXJDSSH_IPDB_CACHE_TTL_SECONDS", 1, 86400, int(c.CacheTTL/time.Second)))
+		} else {
+			c.CacheTTL = time.Duration(n) * time.Second
 		}
-		c.CacheTTL = time.Duration(n) * time.Second
 	}
 	for i, key := range []string{"CITY_URL", "ASN_URL", "GEOCN_URL"} {
 		if v := lookup("WZXJDSSH_IPDB_" + key); v != "" {
@@ -82,6 +89,9 @@ func geoConfig(databasePath string, lookup func(string) string) (GeoConfig, erro
 				c.URLs[i] = append([]string{"https://github.com/ljxi/GeoCN/releases/latest/download/GeoCN.mmdb"}, c.URLs[i]...)
 			}
 		}
+	}
+	if len(issues) != 0 {
+		return c, &deploymentConfigError{Issues: issues}
 	}
 	return c, nil
 }

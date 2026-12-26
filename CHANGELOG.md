@@ -1,6 +1,19 @@
 # 更新日志
 
-按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.2)。
+按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.3)。
+
+<a id="release-2-4-3"></a>
+
+## 2.4.3 更新说明
+
+2026-12-26 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.3)
+
+- 控制台采用紧凑导航，概览卡片随屏宽自动分列，空趋势图改为简短提示。管理设置桌面双栏、手机单栏，详细策略可展开，紧急操作和清库移至底部。
+- 概览和记录列表可选择刷新间隔，手动翻页和筛选不再被旧响应覆盖。切回前台或恢复联网时按需刷新。
+- 管理设置按模块独立读取，避免为显示策略加载全部排行和历史统计。新增存储用量、保留期限、容量阈值和清理计数。
+- 清库状态读取失败后以递增间隔重试，完成后显示时间。不会自动重新提交清库操作。
+- 部署提示页合并显示常见参数错误，管理入口返回 200，健康检查和 API 仍为 503。修正编排并重建后，服务就绪时自动刷新。
+- 原编排参数、SQLite 结构和卷保持兼容，无需迁移。
 
 <a id="release-2-4-2"></a>
 

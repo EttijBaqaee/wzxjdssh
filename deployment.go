@@ -20,6 +20,19 @@ import (
 type deploymentIssue struct {
 	Chinese string
 	English string
+	Example string `json:"-"`
+}
+
+func booleanIssue(key string, fallback bool) deploymentIssue {
+	return deploymentIssue{key + " 应为 true 或 false", key + " must be true or false", fmt.Sprintf("%s=%t", key, fallback)}
+}
+
+func rangeIssue(key string, low, high, fallback int) deploymentIssue {
+	return deploymentIssue{
+		fmt.Sprintf("%s 应为 %d 至 %d 之间的整数", key, low, high),
+		fmt.Sprintf("%s must be an integer from %d to %d", key, low, high),
+		fmt.Sprintf("%s=%d", key, fallback),
+	}
 }
 
 type deploymentConfigError struct{ Issues []deploymentIssue }
@@ -35,20 +48,20 @@ func (e *deploymentConfigError) Error() string {
 func deploymentIssues(c RuntimeConfig) []deploymentIssue {
 	var issues []deploymentIssue
 	if c.AdminPassword == "" {
-		issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_PASSWORD 为必填项", "WZXJDSSH_ADMIN_PASSWORD is required"})
+		issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_PASSWORD 为必填项，至少 8 个字符且不含空白", "WZXJDSSH_ADMIN_PASSWORD is required (at least 8 characters, no whitespace)", ""})
 	} else {
 		if utf8.RuneCountInString(c.AdminPassword) < 8 {
-			issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_PASSWORD 长度不足 8 个字符", "WZXJDSSH_ADMIN_PASSWORD must contain at least 8 characters"})
+			issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_PASSWORD 长度不足 8 个字符", "WZXJDSSH_ADMIN_PASSWORD must contain at least 8 characters", ""})
 		}
 		if strings.ContainsFunc(c.AdminPassword, unicode.IsSpace) || strings.ContainsRune(c.AdminPassword, '\ufeff') {
-			issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_PASSWORD 含有空白字符", "WZXJDSSH_ADMIN_PASSWORD must not contain whitespace"})
+			issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_PASSWORD 含有空白字符", "WZXJDSSH_ADMIN_PASSWORD must not contain whitespace", ""})
 		}
 	}
 	if strings.ContainsFunc(c.AdminUsername, unicode.IsSpace) || strings.ContainsRune(c.AdminUsername, '\ufeff') {
-		issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_USERNAME 含有空白字符", "WZXJDSSH_ADMIN_USERNAME must not contain whitespace"})
+		issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_USERNAME 含有空白字符", "WZXJDSSH_ADMIN_USERNAME must not contain whitespace", "WZXJDSSH_ADMIN_USERNAME=admin"})
 	}
 	if len(c.AdminUsername) > 128 {
-		issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_USERNAME 不得超过 128 字节", "WZXJDSSH_ADMIN_USERNAME must not exceed 128 bytes"})
+		issues = append(issues, deploymentIssue{"WZXJDSSH_ADMIN_USERNAME 不得超过 128 字节", "WZXJDSSH_ADMIN_USERNAME must not exceed 128 bytes", "WZXJDSSH_ADMIN_USERNAME=admin"})
 	}
 	return issues
 }
@@ -94,7 +107,7 @@ func deploymentHandler(c RuntimeConfig, issues []deploymentIssue) http.Handler {
 		path := strings.TrimPrefix(r.URL.Path, base)
 		if r.Method == http.MethodGet || r.Method == http.MethodHead {
 			switch path {
-			case "/style.css", "/theme.js", "/i18n.js", "/logo.svg", "/logo-light.svg", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png":
+			case "/style.css", "/theme.js", "/i18n.js", "/deployment.js", "/logo.svg", "/logo-light.svg", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png":
 				data, err := webFiles.ReadFile("web" + path)
 				if err != nil {
 					http.NotFound(rw, r)
@@ -117,7 +130,8 @@ func deploymentHandler(c RuntimeConfig, issues []deploymentIssue) http.Handler {
 				return
 			case "/":
 				rw.Header().Set("Content-Type", "text/html; charset=utf-8")
-				rw.WriteHeader(http.StatusServiceUnavailable)
+				// Let proxies pass the guidance page through. Only /healthz reports readiness.
+				rw.WriteHeader(http.StatusOK)
 				if r.Method != http.MethodHead {
 					_ = page.Execute(rw, struct {
 						Issues  []deploymentIssue

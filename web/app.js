@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const state={page:1,total:0,limit:25,view:'overview',loggedIn:false,busy:false,pending:false,autoUpdate:true,lastActivity:Date.now(),lastSignal:0,activityPending:false,idleTimeout:3600000};
+const state={page:1,limit:25,filter:{},view:'overview',loggedIn:false,lastActivity:Date.now(),lastSignal:0,activityPending:false,idleTimeout:3600000};
+let activeRefresh=null,refreshSeconds=10,refreshDue=0;
 let activityTimer=0;
 const statusNames={probe_detected:t('无凭据探针'),probe_blocked:t('探针静默丢弃'),connected:t('已连接'),authenticating:t('认证中'),auth_rejected:t('认证拒绝'),closed:t('已关闭'),handshake_failed:t('握手未完成'),rejected:t('接入拒绝'),timeout:t('连接超时'),capacity_evicted:t('容量回收'),interrupted:t('中断'),auth_interrupted:t('认证中断'),cooldown_auth_interrupted:t('冷却重连认证中断'),simulated_disconnect:t('旧版仿真后断开'),simulated_network:t('仿真网络迟滞'),simulated_closed:t('仿真会话结束')};
 function statusBadge(c){const tone={probe_detected:'warning',probe_blocked:'warning',handshake_failed:'warning',timeout:'warning',capacity_evicted:'warning',interrupted:'warning',auth_interrupted:'warning',cooldown_auth_interrupted:'warning',auth_rejected:'danger',rejected:'danger',connected:'accent',authenticating:'accent',simulated_network:'accent',simulated_closed:'accent',simulated_disconnect:'accent'}[c.status]||'neutral';return el('span',statusNames[c.status]||c.status,'badge status-'+tone+(!c.ended_at?' active':''));}
@@ -27,10 +28,13 @@ function chart(points){
   state.daily=points;
   const selectedDay=state.trendDay;
   const container=$('trend'),ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
-  if(!points.length){container.replaceChildren(el('p',t('暂无数据'),'empty'));state.hideTrend=null;return;}
+  if(!points.some(p=>p.connections||p.attempts)){
+    container.replaceChildren(el('p',t('最近 30 天暂无连接或认证记录。'),'empty'));
+    state.hideTrend=null;state.trendDay=null;return;
+  }
   const width=Math.max(280,container.clientWidth);const step=(width-54)/points.length;const barWidth=Math.max(1.6,Math.min(10,(step-3)/2));
   svg.setAttribute('viewBox','0 0 '+width+' 200');svg.setAttribute('role','group');svg.setAttribute('aria-label',t('最近30天连接与认证尝试数量'));
-  const max=Math.max(1,...points.flatMap(p=>[p.connections,p.attempts]));
+  const max=Math.ceil(Math.max(...points.flatMap(p=>[p.connections,p.attempts]))/3)*3;
   const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;svg.append(n);return n;};
   for(let i=0;i<4;i++){const y=20+i*46;add('line',{x1:42,x2:width-10,y1:y,y2:y,class:'chart-grid'});add('text',{x:0,y:y+3,class:'chart-axis'},number(Math.round(max*(1-i/3))));}
   points.forEach((p,i)=>{const x=42+i*step;for(const[field,offset,cls]of[['connections',0,'bar-connection'],['attempts',barWidth+1,'bar-attempt']]){const h=p[field]/max*138;const bar=add('rect',{x:x+offset,y:158-h,width:barWidth,height:Math.max(h,p[field]?2:0),rx:1.5,class:cls});const title=document.createElementNS(ns,'title');title.textContent=p.day+' '+(field==='connections'?t('连接'):t('认证'))+' '+p[field];bar.append(title);}if(i%(width<600?10:5)===0||i===points.length-1)add('text',{x:x+step/2,y:185,class:'chart-axis','text-anchor':i===0?'start':i===points.length-1?'end':'middle'},p.day.slice(5));});
@@ -53,10 +57,13 @@ function chart(points){
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#trend')&&state.hideTrend)state.hideTrend();});
 let chartFrame=0;
 addEventListener('resize',()=>{cancelAnimationFrame(chartFrame);chartFrame=requestAnimationFrame(()=>{if(state.daily&&state.view==='overview')chart(state.daily);});});
-async function overview(){const data=await api('stats');state.geo=data.ip_geo||{};const s=data.stored;const live=data.runtime.live;const cards=[[t('累计连接'),number(s.connections),t('当前保留的连接记录')],[t('当前在线'),number(data.runtime.active),t('服务端持有的连接；仿真尚未确认 {unverified} 条，核验中 {pending} 条',{unverified:number(live.simulated_unverified_connections),pending:number(live.simulated_pending_checks)})],[t('拖延中 IP'),number(live.held_ips),t('已进入拖延流程且仍在线；此刻延迟响应 {count} 个',{count:number(live.delaying_ips)})],[t('拖延中连接'),number(live.held_connections),t('含等待下一步及待核验连接；此刻延迟响应 {count} 条',{count:number(live.delaying_connections)})],[t('累计实际拖延'),liveDuration(data.total_delayed_ms),t('各连接实际等待之和，含在线未结束等待；并发分别累加')],[t('仿真已确认在线'),liveDuration(data.total_verified_post_auth_ms),t('累计至有效 SSH 心跳回复；后续待核验时间不计入，旧记录不补算')],[t('认证尝试'),number(s.attempts),t('包含密码、交互回答及公钥探测')],[t('独立来源 IP'),number(s.unique_ips),t('当前保留记录中的来源 IP')],[t('今日连接 · UTC'),number(s.today),t('按 UTC 日期统计')],[t('认证拒绝'),number(s.auth_rejected),t('已返回拒绝的认证尝试次数；中断、待处理与仿真成功不计')],[t('接入拦截'),number(s.rejected+s.probe_blocked),t('限流等接入拒绝 {rejected} 次 · 探针静默 {probes} 次',{rejected:number(s.rejected),probes:number(s.probe_blocked)})]];$('cards').replaceChildren(...cards.map(([label,value,hint])=>{const card=el('div',undefined,'card');card.append(el('div',label,'label'),el('div',value,'value'),el('div',hint,'card-hint'));return card;}),trafficCard(data.traffic));rank('rank-sources',s.sources);rank('rank-users',s.usernames);rank('rank-methods',s.methods);rank('rank-clients',s.client_versions||[]);rank('rank-passwords',s.passwords,t('（空密码）'));renderIPDelays(data.ip_delays);chart(s.daily);renderLive(live);$('storage-health').textContent=t('实时指标与榜单按当前在线连接计算 · 历史统计范围：当前保留的数据 · 本次进程存储错误：')+number(data.runtime.storage_errors);}
-async function connections(){
-  const form=new FormData($('filter-form'));const query=new URLSearchParams({page:String(state.page),limit:String(state.limit)});for(const[k,v]of form)if(v)query.set(k,v);
-  const data=await api('ips?'+query);state.total=data.total;state.page=data.page;const pages=Math.max(1,Math.ceil(data.total/data.limit));
+async function overview(signal){const data=await api('stats',{signal});if(signal.aborted)return;state.geo=data.ip_geo||{};const s=data.stored;const live=data.runtime.live;const cards=[[t('累计连接'),number(s.connections),t('当前保留的连接记录')],[t('当前在线'),number(data.runtime.active),t('服务端持有的连接；仿真尚未确认 {unverified} 条，核验中 {pending} 条',{unverified:number(live.simulated_unverified_connections),pending:number(live.simulated_pending_checks)})],[t('拖延中 IP'),number(live.held_ips),t('已进入拖延流程且仍在线；此刻延迟响应 {count} 个',{count:number(live.delaying_ips)})],[t('拖延中连接'),number(live.held_connections),t('含等待下一步及待核验连接；此刻延迟响应 {count} 条',{count:number(live.delaying_connections)})],[t('累计实际拖延'),liveDuration(data.total_delayed_ms),t('各连接实际等待之和，含在线未结束等待；并发分别累加')],[t('仿真已确认在线'),liveDuration(data.total_verified_post_auth_ms),t('累计至有效 SSH 心跳回复；后续待核验时间不计入，旧记录不补算')],[t('认证尝试'),number(s.attempts),t('包含密码、交互回答及公钥探测')],[t('独立来源 IP'),number(s.unique_ips),t('当前保留记录中的来源 IP')],[t('今日连接 · UTC'),number(s.today),t('按 UTC 日期统计')],[t('认证拒绝'),number(s.auth_rejected),t('已返回拒绝的认证尝试次数；中断、待处理与仿真成功不计')],[t('接入拦截'),number(s.rejected+s.probe_blocked),t('限流等接入拒绝 {rejected} 次 · 探针静默 {probes} 次',{rejected:number(s.rejected),probes:number(s.probe_blocked)})]];$('cards').replaceChildren(...cards.map(([label,value,hint])=>{const card=el('div',undefined,'card');card.append(el('div',label,'label'),el('div',value,'value'),el('div',hint,'card-hint'));return card;}),trafficCard(data.traffic));rank('rank-sources',s.sources);rank('rank-users',s.usernames);rank('rank-methods',s.methods);rank('rank-clients',s.client_versions||[]);rank('rank-passwords',s.passwords,t('（空密码）'));renderIPDelays(data.ip_delays);chart(s.daily);renderLive(live);$('storage-health').textContent=t('实时指标与榜单按当前在线连接计算 · 历史统计范围：当前保留的数据 · 本次进程存储错误：')+number(data.runtime.storage_errors);}
+async function connections(signal,page,filter){
+  const query=new URLSearchParams({...filter,page:String(page),limit:String(state.limit)});
+  const data=await api('ips?'+query,{signal});
+  if(signal.aborted)return;
+  state.page=data.page;state.filter=filter;
+  const pages=Math.max(1,Math.ceil(data.total/data.limit));
   const body=$('connection-rows');body.replaceChildren();
   if(!data.items.length){const row=el('tr');const cell=el('td',t('暂无连接记录'),'empty');cell.colSpan=7;row.append(cell);body.append(row);}
   const cell=(label,text)=>{const n=el('td',text);n.dataset.label=label;if([t('来源'),t('连接时间')].includes(label))n.dataset.wide='true';return n;};
@@ -64,7 +71,7 @@ async function connections(){
   $('record-count').textContent=t('共 {count} 个 IP',{count:number(data.total)});$('page-number').textContent=state.page+' / '+pages;for(const id of ['previous','latest'])$(id).disabled=state.page<=1;for(const id of ['next','oldest'])$(id).disabled=state.page>=pages;
 }
 const ipState={ip:'',page:1,total:0,limit:25,filter:{},request:0};
-async function ipDetail(ip){ipState.ip=ip;ipState.page=1;ipState.filter=Object.fromEntries(new FormData($('filter-form')));$('ip-title').textContent=ip;$('ip-rows').replaceChildren();if(!$('ip-dialog').open)$('ip-dialog').showModal();await ipConnections();}
+async function ipDetail(ip){ipState.ip=ip;ipState.page=1;ipState.filter=state.filter;$('ip-title').textContent=ip;$('ip-rows').replaceChildren();if(!$('ip-dialog').open)$('ip-dialog').showModal();await ipConnections();}
 async function ipConnections(){
   const request=++ipState.request;const query=new URLSearchParams({...ipState.filter,ip:ipState.ip,page:String(ipState.page),limit:String(ipState.limit)});
   try{const data=await api('connections?'+query);if(request!==ipState.request)return;$('ip-geo').textContent=geoSummary(data.items[0]?.geo);$('ip-error').textContent='';ipState.page=data.page;ipState.total=data.total;const body=$('ip-rows');body.replaceChildren();
@@ -72,19 +79,41 @@ async function ipConnections(){
   if(!data.items.length){const row=el('tr');const value=cell('',t('暂无连接记录'));value.colSpan=7;row.append(value);body.append(row);}
   for(const c of data.items){const row=el('tr');row.append(cell(t('连接编号'),'#'+c.id),cell(t('来源'),c.peer),cell(t('连接时间'),date(c.started_at)));const status=cell(t('状态'));status.append(statusBadge(c));if(c.client_mark)status.append(el('span',clientMark(c),'badge client-mark'));row.append(status,cell(t('认证次数'),number(c.auth_attempts)),cell(t('持续时间'),liveDuration(c.duration_ms)));const action=cell(t('操作'));const button=el('button',t('认证详情'),'quiet');button.addEventListener('click',()=>detail(c.id));action.append(button);row.append(action);body.append(row);}
   const pages=Math.max(1,Math.ceil(data.total/data.limit));$('ip-count').textContent=t('共 {count} 条连接',{count:number(data.total)});$('ip-page-number').textContent=data.page+' / '+pages;for(const id of ['ip-latest','ip-previous'])$(id).disabled=data.page<=1;for(const id of ['ip-oldest','ip-next'])$(id).disabled=data.page>=pages;
-  }catch(err){$('ip-error').textContent=err.message;}
+  }catch(err){if(request===ipState.request)$('ip-error').textContent=err.message;}
 }
 $('close-ip').addEventListener('click',()=>$('ip-dialog').close());
 for(const [id,destination]of [['ip-latest',()=>1],['ip-previous',()=>Math.max(1,ipState.page-1)],['ip-next',()=>ipState.page+1],['ip-oldest',()=> 'last']])$(id).addEventListener('click',()=>{ipState.page=destination();ipConnections();});
 async function detail(id){try{const {connection:c,attempts}=await api('connections/'+id);$('detail-title').textContent='#'+c.id+' · '+c.ip;const meta=$('detail-meta');meta.replaceChildren();for(const [label,value] of [[t('来源地址'),c.peer],[t('IP 归属'),geoSummary(c.geo)],[t('ASN / 组织'),c.geo?.asn?'AS'+c.geo.asn+' · '+(c.geo.organization||'—'):'—'],[t('运营商 / 网络类型'),[c.geo?.isp,c.geo?.network_type].filter(Boolean).join(' · ')||'—'],[t('归属数据来源'),c.geo?.source||'—'],[t('连接时间'),date(c.started_at)],[t('结束时间'),date(c.ended_at)],[t('状态'),statusNames[c.status]||c.status],[t('关闭原因'),c.reason==='no_credentials'?t('本连接未提交登录凭据，已作为探针回收（不标记 IP）'):c.reason==='emergency_drop'?t('管理员紧急释放连接，暂停 SSH 处理 60 秒'):c.reason==='ssh_keepalive_timeout'?t('SSH 存活检查无响应，已回收连接'):c.reason==='connection_capacity'?t('连接数达上限，按需回收'):c.reason==='peer_closed_during_cooldown_auth_delay'?t('冷却重连认证等待期间由客户端中断'):c.reason==='peer_closed_during_auth_delay'?t('认证等待期间由客户端中断'):c.reason||'—'],[t('协议模式'),c.mode],[t('客户端声明用户名'),c.username||'—'],[t('客户端标识'),c.client_version||'—'],[t('客户端标记'),clientMark(c)],[t('标记到期'),date(c.mark_expires_at)],[t('存活核验'),c.liveness?(c.liveness.pending?t('等待 SSH 响应 · 已错过 {missed} / {max} 个响应窗口',{missed:number(c.liveness.missed),max:number(c.liveness.count_max)}):c.liveness.last_verified_at?t('最近检查收到 SSH 响应'):t('尚未完成 SSH 响应确认')):'—'],[t('最近 SSH 响应'),date(c.liveness?.last_verified_at||c.session?.last_verified_at)],[t('最近接收数据'),date(c.liveness?.last_received_at||c.session?.last_received_at)],[t('发送 / 接收'),number(c.bytes_sent)+' / '+number(c.bytes_received)+' bytes']]){const entry=el('dd',value);if(value==='—')entry.classList.add('detail-unavailable');else if([t('来源地址'),t('ASN / 组织'),t('客户端声明用户名'),t('发送 / 接收')].includes(label))entry.classList.add('detail-emphasis');if(label===t('状态'))entry.replaceChildren(statusBadge(c));meta.append(el('dt',label),entry);}const list=$('detail-attempts');list.replaceChildren();if(!attempts.length)list.append(el('p',t('此连接未提交认证信息。'),'empty'));for(const a of attempts){const item=el('article',undefined,'attempt');item.dataset.result=a.result;const head=el('header');head.append(el('span',a.method+' · '+(a.result==='simulated_success'?t('仿真成功'):I18n.language==='en'?a.result:({rejected:'拒绝',interrupted:'中断',pending:'待处理',probe:'探测'}[a.result]||a.result))),el('span',date(a.at)));item.append(head,el('p',t('用户名：')+(a.username||t('（空）'))));if(a.fingerprint)item.append(el('p',t('公钥指纹：')+a.fingerprint));item.append(el('p',a.public_key?t('公钥正文：'):(a.method==='password'?t('密码：'):t('交互回答：'))+(a.encoding==='base64'?t('（Base64 原始字节）'):''),'credential-label'),el('pre',a.public_key||a.credential||(a.method==='password'?t('（空密码）'):t('（无内容）')),'credential-value'));if(a.truncated)item.append(el('p',t('记录超出字段上限，内容已截断。'),'muted'));list.append(item);}renderSessionTrace(c);if(!$('detail-dialog').open)$('detail-dialog').showModal();}catch(err){$('app-error').textContent=err.message;}}
 $('close-detail').addEventListener('click',()=>$('detail-dialog').close());
-async function refresh(){if(!state.loggedIn)return;if(state.busy){state.pending=true;return;}state.busy=true;try{$('app-error').textContent='';if(state.view==='overview')await overview();else if(state.view==='connections')await connections();else await loadSettings();$('updated').textContent=t('更新于 ')+new Date().toLocaleTimeString(I18n.locale,{hour12:false});}catch(err){$('app-error').textContent=err.message;}finally{state.busy=false;if(state.pending){state.pending=false;refresh();}}}
+function currentFilter(){return Object.fromEntries([...new FormData($('filter-form'))].filter(([,value])=>value!==''));}
+async function refresh(page=state.page,filter=state.filter){
+  if(!state.loggedIn)return;
+  activeRefresh?.abort();
+  const request=new AbortController();
+  activeRefresh=request;
+  const timeout=setTimeout(()=>request.abort(),30000);
+  try{
+    $('app-error').textContent='';
+    if(state.view==='overview')await overview(request.signal);
+    else if(state.view==='connections')await connections(request.signal,page,filter);
+    else await loadSettings(request.signal);
+    if(!request.signal.aborted)$('updated').textContent=t('更新于 ')+new Date().toLocaleTimeString(I18n.locale,{hour12:false});
+  }catch(err){
+    if(activeRefresh===request&&state.loggedIn)$('app-error').textContent=request.signal.aborted?t('刷新超时，请重试。'):err.message;
+  }finally{
+    clearTimeout(timeout);
+    if(activeRefresh===request){activeRefresh=null;refreshDue=Date.now()+refreshSeconds*1000;}
+  }
+}
+document.addEventListener('console-logout',()=>{activeRefresh?.abort();activeRefresh=null;ipState.request++;});
 function tab(view){state.view=view;$('overview').hidden=view!=='overview';$('connections-view').hidden=view!=='connections';$('settings-view').hidden=view!=='settings';for(const v of ['overview','connections','settings']){$('tab-'+v).classList.toggle('active',v===view);$('tab-'+v).setAttribute('aria-selected',String(v===view));}refresh();}
-$('tab-overview').addEventListener('click',()=>tab('overview'));$('tab-connections').addEventListener('click',()=>tab('connections'));$('refresh').addEventListener('click',refresh);
-$('filter-form').addEventListener('submit',e=>{e.preventDefault();state.page=1;refresh();});$('filter-form').addEventListener('reset',()=>{state.page=1;setTimeout(refresh,0);});$('previous').addEventListener('click',()=>{state.page--;refresh();});$('next').addEventListener('click',()=>{state.page++;refresh();});
-$('latest').addEventListener('click',()=>{state.page=1;refresh();});$('oldest').addEventListener('click',()=>{state.page='last';refresh();});
-setInterval(()=>{if(state.autoUpdate&&state.view!=='settings'&&!document.hidden&&!$('detail-dialog').open&&!$('ip-dialog').open)refresh();},10000);
-enter().catch(()=>showLogin());
+$('tab-overview').addEventListener('click',()=>tab('overview'));$('tab-connections').addEventListener('click',()=>tab('connections'));$('refresh').addEventListener('click',()=>refresh());
+$('filter-form').addEventListener('submit',e=>{e.preventDefault();refresh(1,currentFilter());});
+$('filter-form').addEventListener('reset',()=>refresh(1,{}));
+$('previous').addEventListener('click',()=>refresh(Math.max(1,state.page-1)));
+$('next').addEventListener('click',()=>refresh(state.page+1));
+$('latest').addEventListener('click',()=>refresh(1));$('oldest').addEventListener('click',()=>refresh('last'));
+document.addEventListener('DOMContentLoaded',()=>enter().catch(()=>showLogin()));
 
 const activityKey='wzxjdssh-last-activity:'+location.pathname;
 let lastBroadcast=0;
@@ -107,17 +136,38 @@ function userActivity(event){
 }
 for(const name of ['pointerdown','pointermove','keydown','wheel','touchstart','input'])document.addEventListener(name,userActivity,{passive:true});
 addEventListener('focus',userActivity);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkIdle();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!checkIdle())autoRefresh(true);});
 addEventListener('storage',event=>{if(event.key===activityKey){const at=Number(event.newValue);if(at>state.lastActivity&&at<=Date.now()+5000)state.lastActivity=at;}});
 setInterval(checkIdle,5000);
-function renderAutoUpdate(){
-  $('auto-refresh').textContent=t('自动更新：')+(state.autoUpdate?t('开'):t('关'));
-  $('auto-refresh').setAttribute('aria-pressed',String(state.autoUpdate));
-  $('auto-refresh').title=state.autoUpdate?t('每 10 秒自动更新，点击暂停'):t('点击开启每 10 秒自动更新');
-  document.querySelector('.live-dot').classList.toggle('paused',!state.autoUpdate);
+const intervalKey='wzxjdssh-refresh-seconds:'+location.pathname;
+const intervals=[0,5,10,30,60,300];
+try{
+  const saved=localStorage.getItem(intervalKey);
+  if(saved!==null&&intervals.includes(Number(saved)))refreshSeconds=Number(saved);
+  else if(localStorage.getItem('wzxjdssh-auto-update')==='false')refreshSeconds=0;
+}catch{}
+for(const seconds of intervals){
+  const label=seconds===0?t('关'):seconds>=60?seconds/60+t(' 分钟'):seconds+t(' 秒');
+  $('auto-refresh').add(new Option(label,String(seconds)));
 }
-try{state.autoUpdate=localStorage.getItem('wzxjdssh-auto-update')!=='false';}catch{}
-renderAutoUpdate();
+$('auto-refresh').value=String(refreshSeconds);
+function autoRefresh(immediate=false){
+  if(!state.loggedIn||document.hidden)return;
+  const editing=state.view==='connections'&&document.activeElement.matches('#filter-form input, #filter-form select');
+  const unapplied=state.view==='connections'&&JSON.stringify(currentFilter())!==JSON.stringify(state.filter);
+  const paused=!refreshSeconds||state.view==='settings'||!navigator.onLine||editing||unapplied||$('detail-dialog').open||$('ip-dialog').open;
+  document.querySelector('.live-dot').classList.toggle('paused',paused);
+  const left=Math.max(0,Math.ceil((refreshDue-Date.now())/1000));
+  $('refresh-countdown').textContent=paused||activeRefresh||!left?'':t('{seconds} 秒后刷新',{seconds:left});
+  if(!paused&&!activeRefresh&&(immediate||left===0))refresh();
+}
+$('auto-refresh').addEventListener('change',()=>{
+  refreshSeconds=Number($('auto-refresh').value);
+  try{localStorage.setItem(intervalKey,String(refreshSeconds));}catch{}
+  autoRefresh(true);
+});
+addEventListener('online',()=>autoRefresh(true));
+setInterval(autoRefresh,1000);
 function durationLabel(ms){if(ms>=3600000&&ms%3600000===0)return number(ms/3600000)+t(' 小时');if(ms>=60000&&ms%60000===0)return number(ms/60000)+t(' 分钟');if(ms>=1000)return number(ms/1000)+t(' 秒');return number(ms)+t(' 毫秒');}
 function renderStrategy(policy){
   const fields=$('strategy-fields');fields.replaceChildren();if(!policy){$('strategy-mode').textContent=t('暂不可用');return;}
@@ -129,8 +179,11 @@ function renderStrategy(policy){
   for(const[label,value]of items){const pair=el('div');pair.append(el('dt',label),el('dd',value));fields.append(pair);}
 }
 let resizeTimer=0;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.loggedIn&&state.view==='overview'&&state.daily){chart(state.daily);}},100);});
-$('auto-refresh').addEventListener('click',()=>{state.autoUpdate=!state.autoUpdate;try{localStorage.setItem('wzxjdssh-auto-update',String(state.autoUpdate));}catch{};renderAutoUpdate();if(state.autoUpdate)refresh();});
-async function loadSettings(){const [settings,stats,emergency]=await Promise.all([api('settings'),api('stats'),api('emergency')]);renderEmergency(emergency);await loadDatabaseTools();$('idle-minutes').value=settings.idle_timeout_minutes;state.idleTimeout=settings.idle_timeout_seconds*1000;renderStrategy(stats.runtime.strategy);}
+function renderSettings(settings){
+  if(document.activeElement!==$('idle-minutes'))$('idle-minutes').value=settings.idle_timeout_minutes;
+  state.idleTimeout=settings.idle_timeout_seconds*1000;
+  renderStrategy(settings.strategy);
+}
 $('tab-settings').addEventListener('click',()=>tab('settings'));
 $('settings-form').addEventListener('submit',async event=>{event.preventDefault();const button=event.currentTarget.querySelector('button');const message=$('settings-message');button.disabled=true;message.textContent='';try{const settings=await api('settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idle_timeout_minutes:Number($('idle-minutes').value)})});state.idleTimeout=settings.idle_timeout_seconds*1000;state.lastActivity=Date.now();$('idle-minutes').value=settings.idle_timeout_minutes;message.className='muted';message.textContent=t('设置已保存并生效。');try{localStorage.setItem('wzxjdssh-idle-timeout:'+location.pathname,String(state.idleTimeout));}catch{}}catch(err){message.className='error';message.textContent=err.message;}finally{button.disabled=false;}});
 addEventListener('storage',event=>{if(event.key==='wzxjdssh-idle-timeout:'+location.pathname){const ms=Number(event.newValue);if(ms>=60000&&ms<=86400000)state.idleTimeout=ms;}});

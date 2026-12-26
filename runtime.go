@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"net"
 	"net/netip"
 	"os"
@@ -38,27 +37,37 @@ func runtimeConfig() (RuntimeConfig, error) {
 	if v := os.Getenv("WZXJDSSH_ADMIN_USERNAME"); v != "" {
 		c.AdminUsername = v
 	}
+	issues := deploymentIssues(c)
 	if v := os.Getenv("WZXJDSSH_RETENTION_DAYS"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > 36500 {
-			return c, errors.New("WZXJDSSH_RETENTION_DAYS must be 1..36500")
+			issues = append(issues, rangeIssue("WZXJDSSH_RETENTION_DAYS", 1, 36500, c.RetentionDays))
+		} else {
+			c.RetentionDays = n
 		}
-		c.RetentionDays = n
 	}
 	if v := os.Getenv("WZXJDSSH_DATABASE_MAX_MB"); v != "" {
 		n, err := strconv.ParseInt(v, 10, 64)
 		if err != nil || n < 0 || n > 1048576 {
-			return c, errors.New("WZXJDSSH_DATABASE_MAX_MB must be 0..1048576 (0 disables the size limit)")
+			issues = append(issues, deploymentIssue{"WZXJDSSH_DATABASE_MAX_MB 应为 0–1048576 的整数（MiB），0 关闭容量清理", "WZXJDSSH_DATABASE_MAX_MB must be 0..1048576 MiB (0 disables size-based cleanup)", "WZXJDSSH_DATABASE_MAX_MB=0"})
+		} else {
+			c.DatabaseMaxMB = n
 		}
-		c.DatabaseMaxMB = n
 	}
-	for name, dst := range map[string]*bool{"WZXJDSSH_WEB_ENABLED": &c.WebEnabled, "WZXJDSSH_WEB_SECURE_COOKIE": &c.SecureCookie} {
-		if v := os.Getenv(name); v != "" {
-			b, err := strconv.ParseBool(v)
-			if err != nil {
-				return c, fmt.Errorf("%s must be true or false", name)
-			}
-			*dst = b
+	// Never expose a fallback Web listener when the requested binding is ambiguous.
+	if v := os.Getenv("WZXJDSSH_WEB_ENABLED"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return c, errors.New("WZXJDSSH_WEB_ENABLED must be true or false")
+		}
+		c.WebEnabled = b
+	}
+	if v := os.Getenv("WZXJDSSH_WEB_SECURE_COOKIE"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			issues = append(issues, booleanIssue("WZXJDSSH_WEB_SECURE_COOKIE", true))
+		} else {
+			c.SecureCookie = b
 		}
 	}
 	base := os.Getenv("WZXJDSSH_WEB_BASE_PATH")
@@ -85,7 +94,11 @@ func runtimeConfig() (RuntimeConfig, error) {
 	var geoErr error
 	c.Geo, geoErr = geoConfig(c.DatabasePath, os.Getenv)
 	if geoErr != nil {
-		return c, geoErr
+		var invalid *deploymentConfigError
+		if !errors.As(geoErr, &invalid) {
+			return c, geoErr
+		}
+		issues = append(issues, invalid.Issues...)
 	}
 	if c.WebEnabled {
 		_, port, err := net.SplitHostPort(c.WebListen)
@@ -97,7 +110,7 @@ func runtimeConfig() (RuntimeConfig, error) {
 			return c, errors.New("invalid Web UI port")
 		}
 	}
-	if issues := deploymentIssues(c); len(issues) != 0 {
+	if len(issues) != 0 {
 		return c, &deploymentConfigError{Issues: issues}
 	}
 	return c, nil

@@ -249,6 +249,7 @@ func (w *Web) Handler() http.Handler {
 	mux.HandleFunc("GET /api/visitor", w.protected(w.visitor))
 	mux.HandleFunc("POST /api/ipdb/update", w.protected(w.geoUpdate))
 	mux.HandleFunc("GET /api/database/clear", w.protected(w.databaseClearState))
+	mux.HandleFunc("GET /api/database/storage", w.protected(w.storageState))
 	mux.HandleFunc("POST /api/database/clear", w.protected(w.databaseClearAction))
 	mux.HandleFunc("GET /api/banner", w.protected(w.bannerState))
 	mux.HandleFunc("POST /api/banner", w.protected(w.bannerAction))
@@ -430,6 +431,24 @@ func (w *Web) login(rw http.ResponseWriter, r *http.Request) {
 	http.SetCookie(rw, w.sessionCookie(token, int(w.idleTimeout().Seconds())))
 	sendJSON(rw, 200, map[string]bool{"ok": true})
 }
+func (w *Web) databaseUsage() (map[string]any, error) {
+	size, err := w.store.DatabaseBytes()
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"bytes": size, "max_bytes": w.store.maxBytes.Load(), "capacity_deleted": w.store.capacityDeleted.Load()}, nil
+}
+
+func (w *Web) storageState(rw http.ResponseWriter, r *http.Request) {
+	usage, err := w.databaseUsage()
+	if err != nil {
+		sendJSON(rw, 500, map[string]string{"error": "无法读取数据库容量"})
+		return
+	}
+	usage["retention_days"] = w.cfg.RetentionDays
+	sendJSON(rw, 200, usage)
+}
+
 func (w *Web) stats(rw http.ResponseWriter, r *http.Request) {
 	live := map[string]any{}
 	var measured []liveDelay
@@ -464,12 +483,12 @@ func (w *Web) stats(rw http.ResponseWriter, r *http.Request) {
 		sendJSON(rw, 500, map[string]string{"error": "无法读取流量统计"})
 		return
 	}
-	size, err := w.store.DatabaseBytes()
+	usage, err := w.databaseUsage()
 	if err != nil {
 		sendJSON(rw, 500, map[string]string{"error": "无法读取数据库容量"})
 		return
 	}
-	sendJSON(rw, 200, map[string]any{"ip_geo": w.statsGeo(stats, live, delays), "ipdb": w.geo.Status(), "stored": stats, "runtime": live, "ip_delays": delays, "total_delayed_ms": totalDelay, "total_verified_post_auth_ms": totalVerified, "traffic": traffic, "database": map[string]any{"bytes": size, "max_bytes": w.store.maxBytes.Load(), "capacity_deleted": w.store.capacityDeleted.Load()}, "retention_days": w.cfg.RetentionDays, "timezone": "UTC"})
+	sendJSON(rw, 200, map[string]any{"ip_geo": w.statsGeo(stats, live, delays), "ipdb": w.geo.Status(), "stored": stats, "runtime": live, "ip_delays": delays, "total_delayed_ms": totalDelay, "total_verified_post_auth_ms": totalVerified, "traffic": traffic, "database": usage, "retention_days": w.cfg.RetentionDays, "timezone": "UTC"})
 }
 
 func (w *Web) settings(rw http.ResponseWriter, r *http.Request) {
@@ -525,7 +544,11 @@ func (w *Web) settings(rw http.ResponseWriter, r *http.Request) {
 		}
 		http.SetCookie(rw, w.sessionCookie(cookie.Value, int(next.Seconds())))
 	}
-	sendJSON(rw, 200, map[string]int{"idle_timeout_minutes": int(w.idleTimeout() / time.Minute), "idle_timeout_seconds": int(w.idleTimeout() / time.Second)})
+	result := map[string]any{"idle_timeout_minutes": int(w.idleTimeout() / time.Minute), "idle_timeout_seconds": int(w.idleTimeout() / time.Second)}
+	if r.Method == http.MethodGet && w.emergency != nil {
+		result["strategy"] = w.emergency.strategySnapshot()
+	}
+	sendJSON(rw, 200, result)
 }
 func (w *Web) connections(rw http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()

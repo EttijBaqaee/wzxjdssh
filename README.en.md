@@ -10,15 +10,15 @@ A Docker-deployed SSH honeypot with real SSHv2 negotiation, delayed authenticati
 
 The icon combines a slow snail, a shell-mounted terminal lure and a reinforced shell: delayed responses, SSH deception and resilience under sustained connections.
 
-Current release: [**2.4.2**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.2). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.2` for Linux amd64. The `latest` tag is also available.
+Current version: [**2.4.3**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.3). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.3` for Linux amd64, also available under the `latest` tag.
 
 The default SSH identification is `SSH-2.0-OpenSSH_10.6p1`, the version before the [OpenSSH 10.6p2 security fix](https://www.openssh.com/txt/release-10.6p2), without a Debian suffix. Only the advertised identification changes; the underlying implementation remains Go SSH. A non-empty `WZXJDSSH_SERVER_VERSION` overrides the default.
 
-Settings shows the active SSH banner above Clear database. Confirm the administrator password to change it without restarting. The input fixes the `SSH-2.0-` prefix; enter only the version and optional comment. The complete identification must be printable ASCII and at most 253 bytes. Changes apply to new SSH connections and leave existing connections intact. Web changes are process-local and do not modify Compose or SQLite. Restarting or reloading configuration restores the existing Compose and configuration-file precedence.
+Settings shows the active SSH banner alongside session settings. Confirm the administrator password to change it without restarting. The input fixes the `SSH-2.0-` prefix; enter only the version and optional comment. The complete identification must be printable ASCII and at most 253 bytes. Changes apply to new SSH connections and leave existing connections intact. Web changes are process-local and do not modify Compose or SQLite. Restarting or reloading configuration restores the existing Compose and configuration-file precedence.
 
 **Quick navigation**
 
-- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-2) · [Full changelog](CHANGELOG.md)
+- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-3) · [Full changelog](CHANGELOG.md)
 - **Deployment:** [Docker and 1Panel](#deployment) · [Configuration and storage](#configuration) · [Upgrades](#upgrades)
 - **Project terms:** [License](#license) · [Privacy notice](#privacy) · [Disclaimer](#disclaimer)
 
@@ -26,24 +26,36 @@ Settings shows the active SSH banner above Clear database. Confirm the administr
 
 ## Management console preview
 
-[![v2.4.2 console with reinforced snail icon, connection statistics, visitor IP and ASN](docs/images/admin-console-2.4.2.en.png)](docs/images/admin-console-2.4.2.en.png)
+[![v2.4.3 console with compact navigation, six-column metric cards, trends and live rankings](docs/images/admin-console-2.4.3.en.png)](docs/images/admin-console-2.4.3.en.png)
 
-The v2.4.2 console shows connection statistics, traffic, trends and live connection rankings. The image uses example addresses, attribution and connection data. Click to open the full image.
+The v2.4.3 console uses compact navigation, six-column metric cards and four-column rankings. The image uses example trend data. Click to open the full image.
+
+<a id="release-2-4-3"></a>
+
+## 2.4.3 Release notes
+
+2026-12-26
+
+- **Console layout** Overview cards adapt to screen width. Settings uses two columns on desktop and one on phones. Use “Show parameters” for full policy details. Emergency protection and database clearing are grouped at the bottom.
+- **Refresh** Choose Off, 5, 10, 30, 60 or 300 seconds. The default is 10 seconds. Manual navigation takes precedence over stale responses. Editing a filter, hiding the tab or going offline pauses automatic list updates.
+- **Settings** Sections load independently without fetching full dashboard statistics. Storage shows database size including WAL and SHM, the cleanup threshold, retention days and the count of entries pruned for space this run.
+- **Database maintenance** The console retries status reads after transient network errors and displays completion time. It never retries the clear operation itself.
+- **Deployment** Bilingual guidance lists common configuration errors together and reloads when the service is ready. Existing volumes, database schema and retention defaults are unchanged.
+
+<details>
+<summary>Previous release notes (2.0.0–2.4.2)</summary>
 
 <a id="release-2-4-2"></a>
 
 ## 2.4.2 Release notes
 
-2026-12-14 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.2)
+2026-12-14
 
 - **Admin sign-in** Login limits use the client IP resolved through trusted proxies. When the table fills up, expired entries and sources with fewer failures are removed first. The server returns the remaining wait in seconds.
 - **HTTPS sessions** Secure cookies use `__Host-` at the root and `__Secure-` under a path prefix. The cookie path stays the same.
 - **Connection records** Filters and details now say “Client-reported username”. A client can supply a username without credentials. Username rankings still count authentication attempts.
 - **Configuration and storage** Double quotes preserve `#` in `ServerVersion` and `HostKeyDirectory` in the configuration file. Background maintenance retries busy SQLite checkpoints.
 - **Smaller image** The runtime image uses two filesystem layers. License texts are gzip-compressed under `/licenses/`. Source archives retain the plain text.
-
-<details>
-<summary>Previous release notes (2.0.0–2.4.1)</summary>
 
 ## 2.4.1 Release notes
 
@@ -198,7 +210,7 @@ Slow connections have no fixed lifetime limit. New admissions can evict the long
 
 ## Quick start with Docker Compose
 
-Use [compose.release.yaml](compose.release.yaml) with [.env.example](.env.example). Import the Compose file in 1Panel, set the environment values, and deploy it from **Containers → Compose**.
+Use the supplied [Compose file](compose.release.yaml) with `ghcr.io/ettijbaqaee/wzxjdssh:2.4.3` and `pull_policy: missing`. For offline deployments, download the image archive from the [v2.4.3 release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.3), import it in 1Panel, and set `image` to `wzxjdssh:2.4.3` and `pull_policy` to `never`. You can also build the repository's `Dockerfile` in 1Panel; its final stage is the release image. Import the Compose file in 1Panel, set the environment values using [.env.example](.env.example), and deploy it from **Containers → Compose**.
 
 Set at least a long, unique administrator password:
 
@@ -213,7 +225,7 @@ WZXJDSSH_WEB_BASE_PATH=/wzxjdssh/
 
 An empty admin username defaults to `admin`. The password must contain at least 8 characters and must not contain whitespace. The supplied Compose file maps host SSH port `2222` to container port `2222`; set `WZXJDSSH_PORT=22` only after ensuring it will not conflict with the host's real SSH service. Web access is bound to host loopback by default. Use an HTTPS reverse proxy for remote administration.
 
-Invalid administrator credentials pause SSH and database startup while keeping the process running. The Web entry displays a bilingual configuration page, the health check reports not ready, and bilingual errors are logged at startup and every minute. Fix the Compose environment and recreate the container. Submitting the login form removes all whitespace from both fields; typing is unchanged. The username must not contain whitespace.
+Invalid administrator settings, retention, database size limits, secure-cookie values or IP database switches and numeric options pause SSH and database initialization. When the console can listen, its entry point returns a bilingual page with HTTP 200. The `healthz` endpoint and API return 503 until ready. Use the health endpoint for readiness checks. Bilingual errors are logged at startup and every minute. Fix the Compose environment and recreate the container. Guidance reloads when the same endpoint is ready. For invalid Web enablement, path or listener options, check the logs. Submitting the login form removes whitespace from both fields.
 
 The server defaults to `SSH-2.0-OpenSSH_10.6p1`. Set `WZXJDSSH_SERVER_VERSION` to another full ASCII `SSH-2.0-...` string if needed. An empty value in the supplied Compose file expands to `SSH-2.0-OpenSSH_10.6p1` and overrides the image's built-in identification. This changes the identification string, not the underlying SSH implementation. No host SSH port detection is performed.
 
@@ -297,7 +309,7 @@ After sign-in, the console checks the latest stable GitHub release. A newer vers
 
 Checks have an 8-second timeout and one request in flight, use ETag and cache successful results for one hour. Automatic retries after failure wait ten minutes; manual checks are limited to one every 30 seconds. Failures preserve the last valid result and display a reason. Draft and prerelease versions are excluded.
 
-To upgrade to **2.4.2**, pull `ghcr.io/ettijbaqaee/wzxjdssh:2.4.2`, change the original Compose image tag, and recreate the service while keeping its data volumes and project name. No new environment variables are needed for language or theme controls. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
+To upgrade to **2.4.3**, pull the new image, change the original Compose image tag to `2.4.3`, and recreate the service while keeping its data volumes and project name. No new environment variables are required. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
 
 Behind a reverse proxy, list only the actual proxy addresses in `WZXJDSSH_TRUSTED_PROXIES`. Have the public-facing proxy overwrite both `X-Forwarded-For` and `X-Real-IP` with the client address. Set `WZXJDSSH_WEB_SECURE_COOKIE=true` for HTTPS and sign in again after upgrading. Use double quotes around configuration file values containing `#`, for example `ServerVersion "SSH-2.0-Example #7"`.
 

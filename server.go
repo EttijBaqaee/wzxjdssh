@@ -930,8 +930,14 @@ func (s *Server) Snapshot() map[string]any {
 	for c := range s.clients {
 		nanos += int64(time.Since(c.started))
 	}
-	cfg := s.cfg.Load()
 	live := s.liveSnapshotLocked(time.Now())
+	strategy := s.strategySnapshot()
+	return map[string]any{"accepted": s.stats.accepted.Load(), "rejected": s.stats.rejected.Load(), "capacity_evicted": s.stats.evicted.Load(), "accept_errors": s.stats.acceptErrors.Load(), "closed": s.stats.closed.Load(), "active": s.stats.active.Load(), "pending_handshakes": s.stats.pending.Load(), "bytes_sent": s.stats.bytesSent.Load(), "auth_attempts": s.stats.authAttempts.Load(), "connection_seconds": float64(nanos) / float64(time.Second), "storage_errors": s.storageErrors.Load(), "strategy": strategy, "live": live}
+}
+
+// The settings view only needs the configuration, not a scan of live clients.
+func (s *Server) strategySnapshot() map[string]any {
+	cfg := s.cfg.Load()
 	strategy := map[string]any{"mode": cfg.Mode, "delay_ms": cfg.Delay.Milliseconds(), "client_cooldown_ms": clientCooldown.Milliseconds(), "max_line_length": cfg.MaxLineLength, "max_auth_tries": cfg.MaxAuthTries, "handshake_timeout_ms": cfg.HandshakeTimeout.Milliseconds(), "credential_timeout_ms": cfg.CredentialTimeout.Milliseconds(), "idle_timeout_ms": cfg.IdleTimeout.Milliseconds(), "max_connection_time_ms": cfg.MaxConnectionTime.Milliseconds(), "max_clients": cfg.MaxClients, "max_clients_per_ip": cfg.MaxClientsPerIP, "connections_per_minute": cfg.ConnectionsPerMinute, "max_pending_handshakes": cfg.MaxPendingHandshakes}
 	strategy["cooldown_return_mode"] = "network_jitter"
 	strategy["slow_connection_lifetime"] = "unlimited"
@@ -964,7 +970,7 @@ func (s *Server) Snapshot() map[string]any {
 	strategy["parallel_connections"] = cfg.ParallelConnections
 	strategy["parallel_mode"] = "delayed_rejection"
 	strategy["network_jitter"] = networkDelayPolicy(cfg.Delay)
-	return map[string]any{"accepted": s.stats.accepted.Load(), "rejected": s.stats.rejected.Load(), "capacity_evicted": s.stats.evicted.Load(), "accept_errors": s.stats.acceptErrors.Load(), "closed": s.stats.closed.Load(), "active": s.stats.active.Load(), "pending_handshakes": s.stats.pending.Load(), "bytes_sent": s.stats.bytesSent.Load(), "auth_attempts": s.stats.authAttempts.Load(), "connection_seconds": float64(nanos) / float64(time.Second), "storage_errors": s.storageErrors.Load(), "strategy": strategy, "live": live}
+	return strategy
 }
 
 func (s *Server) storageError(err error) {

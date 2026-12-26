@@ -146,8 +146,32 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#trend')&&stat
 let chartFrame=0;
 addEventListener('resize',()=>{cancelAnimationFrame(chartFrame);chartFrame=requestAnimationFrame(()=>{if(state.daily&&state.view==='overview')chart(state.daily);});});
 const compactScreen=matchMedia('(max-width: 700px)');
-function defaultMetrics(){ $('more-metrics').open=!compactScreen.matches; }
-defaultMetrics();
+// Only explicit user choices are stored. Screen defaults and logout never overwrite them.
+const expansionPrefix='wzxjdssh-overview:'+location.pathname+':';
+const expansionChoices=new Map();
+function expandedByChoice(id,fallback=false){
+  if(expansionChoices.has(id))return expansionChoices.get(id);
+  try{
+    const saved=localStorage.getItem(expansionPrefix+id);
+    if(saved==='true'||saved==='false')return saved==='true';
+  }catch{}
+  return fallback;
+}
+function rememberExpansion(id,open){
+  expansionChoices.set(id,open);
+  try{localStorage.setItem(expansionPrefix+id,String(open));}catch{}
+}
+function defaultMetrics(){
+  $('more-metrics').open=expandedByChoice('more-metrics',!compactScreen.matches);
+}
+for(const id of ['more-metrics','auth-rankings']){
+  const section=$(id);
+  section.querySelector('summary').addEventListener('click',event=>{
+    event.preventDefault();
+    section.open=!section.open;
+    rememberExpansion(id,section.open);
+  });
+}
 compactScreen.addEventListener('change',defaultMetrics);
 const rankToggles=document.querySelectorAll('.rank-toggle');
 function toggleRanking(button,expanded){
@@ -156,12 +180,20 @@ function toggleRanking(button,expanded){
   $(button.getAttribute('aria-controls')).classList.toggle('expanded',expanded);
   setText(button,live?(expanded?t('收起实时榜单'):t('展开实时榜单')):(expanded?t('收起历史榜单'):t('展开历史榜单')));
 }
-rankToggles.forEach(button=>button.addEventListener('click',()=>toggleRanking(button,button.getAttribute('aria-expanded')!=='true')));
+rankToggles.forEach(button=>button.addEventListener('click',()=>{
+  const expanded=button.getAttribute('aria-expanded')!=='true';
+  toggleRanking(button,expanded);
+  rememberExpansion(button.getAttribute('aria-controls'),expanded);
+}));
+document.addEventListener('console-login',()=>{
+  defaultMetrics();
+  $('auth-rankings').open=expandedByChoice('auth-rankings');
+  rankToggles.forEach(button=>toggleRanking(button,expandedByChoice(button.getAttribute('aria-controls'))));
+});
 document.addEventListener('console-logout',()=>{
   $('auth-rankings').open=false;
   for(const list of $('auth-rankings').querySelectorAll('ol'))list.replaceChildren();
   rankToggles.forEach(button=>toggleRanking(button,false));
-  defaultMetrics();
 });
 
 function shortTime(ms){
@@ -170,21 +202,26 @@ function shortTime(ms){
 }
 function metricCards(id,items){
   const group=$(id);
-  items.forEach(([label,value,hint,exact],i)=>{
+  items.forEach(([label,value,hint,exact,preference],i)=>{
     let card=group.children[i];
     if(!card){
       card=el('div',undefined,'card');
       const amount=el(exact?'button':'div','','value');
       if(exact){
-        amount.type='button';amount.setAttribute('aria-expanded','false');
+        amount.type='button';amount.setAttribute('aria-controls',preference);
+        amount.setAttribute('aria-expanded',String(expandedByChoice(preference)));
         amount.addEventListener('click',()=>{
           const open=amount.getAttribute('aria-expanded')!=='true';
           amount.setAttribute('aria-expanded',String(open));
           card.querySelector('.duration-exact').hidden=!open;
+          rememberExpansion(preference,open);
         });
       }
       card.append(el('div',label,'label'),amount,el('div','','card-hint'));
-      if(exact){const text=el('div','','duration-exact');text.hidden=true;card.append(text);}
+      if(exact){
+        const text=el('div','','duration-exact');text.id=preference;
+        text.hidden=amount.getAttribute('aria-expanded')!=='true';card.append(text);
+      }
       group.append(card);
     }
     setText(card.children[1],value);
@@ -208,8 +245,8 @@ function renderMetrics(data){
     [t('独立来源 IP'),number(s.unique_ips),t('当前保留记录中的来源 IP')],
     [t('认证尝试'),number(s.attempts),t('包含密码、交互回答及公钥探测')],
     [t('认证拒绝'),number(s.auth_rejected),t('已返回拒绝的认证尝试次数；中断、待处理与仿真成功不计')],
-    [t('累计实际拖延'),shortTime(data.total_delayed_ms),t('各连接实际等待之和，含在线未结束等待；并发分别累加'),liveDuration(data.total_delayed_ms)],
-    [t('仿真已确认在线'),shortTime(data.total_verified_post_auth_ms),t('累计至有效 SSH 心跳回复；后续待核验时间不计入，旧记录不补算'),liveDuration(data.total_verified_post_auth_ms)],
+    [t('累计实际拖延'),shortTime(data.total_delayed_ms),t('各连接实际等待之和，含在线未结束等待；并发分别累加'),liveDuration(data.total_delayed_ms),'delay-exact'],
+    [t('仿真已确认在线'),shortTime(data.total_verified_post_auth_ms),t('累计至有效 SSH 心跳回复；后续待核验时间不计入，旧记录不补算'),liveDuration(data.total_verified_post_auth_ms),'verified-exact'],
     [t('接入拦截'),number(s.rejected+s.probe_blocked),t('限流等接入拒绝 {rejected} 次 · 探针静默 {probes} 次',{rejected:number(s.rejected),probes:number(s.probe_blocked)})]
   ]);
   const traffic=trafficCard(data.traffic),prev=$('totals').querySelector('.traffic-card');

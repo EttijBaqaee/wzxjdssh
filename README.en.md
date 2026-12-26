@@ -38,7 +38,8 @@ The v2.4.4 overview uses synthetic data throughout this preview. Click to open t
 
 - **Overview:** Four current metrics come first. Totals and traffic collapse on phones. Select an underlined duration to see the original precision behind the days and hours.
 - **Rankings:** Live and historical results no longer stretch each other. Their summaries show two and five rows respectively, or one and three on phones. Expand each group for complete lists and details. Authentication rankings start collapsed; this is a display preference, not redaction or access control.
-- **Refresh:** Expanded sections and reading position are preserved. The trend chart updates values in place without dropping the selected date or keyboard focus.
+- **Display preferences:** The browser remembers six independent switches per management path: totals, both precise durations, live rankings, history and authentication rankings. Reloading or reopening the page restores these choices. Only the switches are stored, not ranking data. On shared devices, collapse sensitive rankings before signing out. If local storage is disabled, choices last only for the current page.
+- **Refresh:** Reading position is preserved. The trend chart updates values in place without dropping the selected date or keyboard focus.
 - **Upgrade:** No changes to SSH behavior, counting rules, database schema or Compose parameters. No migration from 2.4.3 is required.
 
 <details>

@@ -24,11 +24,11 @@ COPY web/ ./web/
 COPY geodata/cn-divisions.json ./geodata/cn-divisions.json
 
 FROM source AS builder
-ARG VERSION=2.4.3
+ARG VERSION=2.4.4
 RUN --mount=type=cache,target=/root/.cache/go-build go mod verify && CGO_ENABLED=0 go build -mod=readonly -buildvcs=false -trimpath -ldflags="-s -w -buildid= -X main.version=${VERSION}" -o /wzxjdssh .
 
 FROM scratch AS runtime
-ARG VERSION=2.4.3
+ARG VERSION=2.4.4
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.revision="${VCS_REF}"
 LABEL org.opencontainers.image.title="wzxjdssh" org.opencontainers.image.version="${VERSION}" org.opencontainers.image.licenses="AGPL-3.0-only" org.opencontainers.image.source="https://github.com/EttijBaqaee/wzxjdssh" org.opencontainers.image.description="SSH transport honeypot with delayed authentication, SQLite records and Web UI"

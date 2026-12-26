@@ -1,6 +1,6 @@
-# wzxjdssh 2.4.3： 编排使用文档
+# wzxjdssh 2.4.4： 编排使用文档
 
-配套文件：[compose.release.yaml](compose.release.yaml)。已发布镜像为 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.3`，支持 Linux amd64；另提供 `latest` 标签。当前配套编排默认传入 `SSH-2.0-OpenSSH_10.6p1`，可以通过编排环境参数修改。
+配套文件：[compose.release.yaml](compose.release.yaml)。已发布镜像为 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.4`，支持 Linux amd64；另提供 `latest` 标签。当前配套编排默认传入 `SSH-2.0-OpenSSH_10.6p1`，可以通过编排环境参数修改。
 
 2.2.0 镜像、配置文件和配套编排的默认标识统一为 `SSH-2.0-OpenSSH_10.6p1`。已有编排若显式填写了旧标识，升级时需要移除该值以沿用新默认，或将其改为 `SSH-2.0-OpenSSH_10.6p1`。这里只修改横幅字符串，不改变底层 SSH 实现。
 
@@ -257,7 +257,7 @@ environment:
 
 | 字段 | 当前值 | 用途 |
 | --- | --- | --- |
-| image | ghcr.io/ettijbaqaee/wzxjdssh:2.4.3 | 固定 GHCR 镜像版本 |
+| image | ghcr.io/ettijbaqaee/wzxjdssh:2.4.4 | 固定 GHCR 镜像版本 |
 | pull_policy | missing | 本地没有镜像时从 GHCR 拉取 |
 | container_name | wzxjdssh | 固定容器名；同一宿主机部署多份时需分别命名或移除此字段 |
 | restart | unless-stopped | 自动恢复容器；手动停止后保持停止 |
@@ -289,9 +289,9 @@ environment:
 
 若改用宿主机目录挂载 `/data`，该目录需允许容器 UID/GID `65532:65532` 读写。命名卷由 Docker 使用镜像内目录的属主和权限初始化。
 
-升级 2.4.3：先确认管理员密码至少 8 个字符且无空白，用户名无空白；在 1Panel 拉取新版本镜像，修改原编排标签并重新创建容器，保留原密钥和数据库卷。
+升级 2.4.4：先确认管理员密码至少 8 个字符且无空白，用户名无空白；在 1Panel 拉取新版本镜像，修改原编排标签并重新创建容器，保留原密钥和数据库卷。
 
-从 2.3.x 或 2.4.x 升级至 2.4.3，SQLite 结构版本仍为 4，无需变更数据卷或 SSH 参数。来访者显示的两个参数见上方表格；默认接口为 `/get-my-ip`，默认仅信任回环反代。从 2.2.0 升级时首次启动自动补齐收发汇总。总发送 / 总接收随历史删除、容量清理和清库同步变化。趋势图支持悬停、触屏和键盘查看实际数值。本版采用 AGPLv3，见 [LICENSE](LICENSE)。
+从 2.3.x 或 2.4.x 升级至 2.4.4，SQLite 结构版本仍为 4，无需变更数据卷或 SSH 参数。来访者显示的两个参数见上方表格；默认接口为 `/get-my-ip`，默认仅信任回环反代。从 2.2.0 升级时首次启动自动补齐收发汇总。总发送 / 总接收随历史删除、容量清理和清库同步变化。趋势图支持悬停、触屏和键盘查看实际数值。本版采用 AGPLv3，见 [LICENSE](LICENSE)。
 
 ## 自定义配置
 

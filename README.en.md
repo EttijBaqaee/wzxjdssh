@@ -10,7 +10,7 @@ A Docker-deployed SSH honeypot with real SSHv2 negotiation, delayed authenticati
 
 The icon combines a slow snail, a shell-mounted terminal lure and a reinforced shell: delayed responses, SSH deception and resilience under sustained connections.
 
-Current version: [**2.4.3**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.3). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.3` for Linux amd64, also available under the `latest` tag.
+Current version: [**2.4.4**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.4). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.4` for Linux amd64, also available under the `latest` tag.
 
 The default SSH identification is `SSH-2.0-OpenSSH_10.6p1`, the version before the [OpenSSH 10.6p2 security fix](https://www.openssh.com/txt/release-10.6p2), without a Debian suffix. Only the advertised identification changes; the underlying implementation remains Go SSH. A non-empty `WZXJDSSH_SERVER_VERSION` overrides the default.
 
@@ -18,7 +18,7 @@ Settings shows the active SSH banner alongside session settings. Confirm the adm
 
 **Quick navigation**
 
-- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-3) · [Full changelog](CHANGELOG.md)
+- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-4) · [Full changelog](CHANGELOG.md)
 - **Deployment:** [Docker and 1Panel](#deployment) · [Configuration and storage](#configuration) · [Upgrades](#upgrades)
 - **Project terms:** [License](#license) · [Privacy notice](#privacy) · [Disclaimer](#disclaimer)
 
@@ -26,9 +26,23 @@ Settings shows the active SSH banner alongside session settings. Confirm the adm
 
 ## Management console preview
 
-[![v2.4.3 console with compact navigation, six-column metric cards, trends and live rankings](docs/images/admin-console-2.4.3.en.png)](docs/images/admin-console-2.4.3.en.png)
+[![v2.4.4 overview with current metrics, totals, trends and separate rankings](docs/images/admin-console-2.4.4.en.png)](docs/images/admin-console-2.4.4.en.png)
 
-The v2.4.3 console uses compact navigation, six-column metric cards and four-column rankings. The image uses example trend data. Click to open the full image.
+The v2.4.4 overview uses synthetic data throughout this preview. Click to open the full image.
+
+<a id="release-2-4-4"></a>
+
+## 2.4.4 Release notes
+
+2026-12-26
+
+- **Overview:** Four current metrics come first. Totals and traffic collapse on phones. Select an underlined duration to see the original precision behind the days and hours.
+- **Rankings:** Live and historical results no longer stretch each other. Their summaries show two and five rows respectively, or one and three on phones. Expand each group for complete lists and details. Authentication rankings start collapsed; this is a display preference, not redaction or access control.
+- **Refresh:** Expanded sections and reading position are preserved. The trend chart updates values in place without dropping the selected date or keyboard focus.
+- **Upgrade:** No changes to SSH behavior, counting rules, database schema or Compose parameters. No migration from 2.4.3 is required.
+
+<details>
+<summary>Previous release notes (2.0.0–2.4.3)</summary>
 
 <a id="release-2-4-3"></a>
 
@@ -41,9 +55,6 @@ The v2.4.3 console uses compact navigation, six-column metric cards and four-col
 - **Settings** Sections load independently without fetching full dashboard statistics. Storage shows database size including WAL and SHM, the cleanup threshold, retention days and the count of entries pruned for space this run.
 - **Database maintenance** The console retries status reads after transient network errors and displays completion time. It never retries the clear operation itself.
 - **Deployment** Bilingual guidance lists common configuration errors together and reloads when the service is ready. Existing volumes, database schema and retention defaults are unchanged.
-
-<details>
-<summary>Previous release notes (2.0.0–2.4.2)</summary>
 
 <a id="release-2-4-2"></a>
 
@@ -210,7 +221,7 @@ Slow connections have no fixed lifetime limit. New admissions can evict the long
 
 ## Quick start with Docker Compose
 
-Use the supplied [Compose file](compose.release.yaml) with `ghcr.io/ettijbaqaee/wzxjdssh:2.4.3` and `pull_policy: missing`. For offline deployments, download the image archive from the [v2.4.3 release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.3), import it in 1Panel, and set `image` to `wzxjdssh:2.4.3` and `pull_policy` to `never`. You can also build the repository's `Dockerfile` in 1Panel; its final stage is the release image. Import the Compose file in 1Panel, set the environment values using [.env.example](.env.example), and deploy it from **Containers → Compose**.
+Use the supplied [Compose file](compose.release.yaml) with `ghcr.io/ettijbaqaee/wzxjdssh:2.4.4` and `pull_policy: missing`. For offline deployments, download the image archive from the [v2.4.4 release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.4), import it in 1Panel, and set `image` to `wzxjdssh:2.4.4` and `pull_policy` to `never`. You can also build the repository's `Dockerfile` in 1Panel; its final stage is the release image. Import the Compose file in 1Panel, set the environment values using [.env.example](.env.example), and deploy it from **Containers → Compose**.
 
 Set at least a long, unique administrator password:
 
@@ -309,7 +320,7 @@ After sign-in, the console checks the latest stable GitHub release. A newer vers
 
 Checks have an 8-second timeout and one request in flight, use ETag and cache successful results for one hour. Automatic retries after failure wait ten minutes; manual checks are limited to one every 30 seconds. Failures preserve the last valid result and display a reason. Draft and prerelease versions are excluded.
 
-To upgrade to **2.4.3**, pull the new image, change the original Compose image tag to `2.4.3`, and recreate the service while keeping its data volumes and project name. No new environment variables are required. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
+To upgrade to **2.4.4**, pull the new image, change the original Compose image tag to `2.4.4`, and recreate the service while keeping its data volumes and project name. No new environment variables are required. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
 
 Behind a reverse proxy, list only the actual proxy addresses in `WZXJDSSH_TRUSTED_PROXIES`. Have the public-facing proxy overwrite both `X-Forwarded-For` and `X-Real-IP` with the client address. Set `WZXJDSSH_WEB_SECURE_COOKIE=true` for HTTPS and sign in again after upgrading. Use double quotes around configuration file values containing `#`, for example `ServerVersion "SSH-2.0-Example #7"`.
 

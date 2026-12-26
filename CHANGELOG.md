@@ -1,6 +1,17 @@
 # 更新日志
 
-按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.3)。
+按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.4)。
+
+<a id="release-2-4-4"></a>
+
+## 2.4.4 更新说明
+
+2026-12-26 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.4)
+
+- 概览优先显示当前在线、拖延中 IP、拖延中连接和今日连接。累计统计与流量可折叠，手机默认收起。超过一天的累计时长按天、小时显示，点击查看原时长。
+- 实时与历史榜单独立排版，空提示紧靠标题。桌面默认预览实时前 2 条、历史前 5 条，手机分别预览 1 条和 3 条；展开可查看完整榜单与详情入口。认证尝试榜单默认收起，仅改变展示方式，不改变访问权限。
+- 刷新时保留展开状态和阅读位置；趋势图在日期范围不变时原位更新数值与提示，避免键盘焦点丢失。历史榜更名为“单 IP · 最长连接时长”，与累计实际拖延区分。
+- SSH 行为、统计口径、配置和 SQLite 结构均未改变。从 2.4.3 升级时保留原项目名和数据卷，无需迁移。
 
 <a id="release-2-4-3"></a>
 

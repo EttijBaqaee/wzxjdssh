@@ -13,37 +13,32 @@
 </header>
 <main><div class="console-toolbar">
 <nav class="tabs" aria-label="数据视图" data-i18n-aria-label="数据视图"><button id="tab-overview" class="tab active" aria-selected="true"><span data-i18n="统计概览">统计概览</span></button><button id="tab-connections" class="tab" aria-selected="false"><span data-i18n="连接记录">连接记录</span></button><button id="tab-settings" class="tab" aria-selected="false"><span data-i18n="管理设置">管理设置</span></button></nav>
+<button type="button" id="more-metrics" class="quiet" aria-controls="cards" aria-expanded="true" data-i18n="精简指标">精简指标</button>
 <div class="update-control"><span class="freshness"><span class="live-dot"></span><span id="updated"><span data-i18n="等待刷新">等待刷新</span></span></span>
 <label class="refresh-picker"><span data-i18n="自动更新">自动更新</span><select id="auto-refresh"></select></label>
 <span id="refresh-countdown" class="muted" aria-hidden="true"></span><button id="refresh" class="quiet"><span data-i18n="刷新">刷新</span></button></div></div>
 <p id="app-error" class="error" role="alert"></p>
 <section id="overview">
-<div id="cards">
-  <div id="current-metrics" class="cards"></div>
-  <details id="more-metrics">
-    <summary data-i18n="累计统计与流量">累计统计与流量</summary>
-    <div id="totals" class="cards"></div>
-  </details>
-</div>
+<div id="cards" class="cards"></div>
 <section class="panel trend-panel"><div class="panel-heading"><div><h2><span data-i18n="连接与认证趋势">连接与认证趋势</span></h2><p class="muted"><span data-i18n="最近 30 天 · UTC 日期">最近 30 天 · UTC 日期</span></p></div><div class="legend"><span class="legend-connection" data-i18n="连接">连接</span><span class="legend-attempt" data-i18n="认证尝试">认证尝试</span></div></div><div id="trend" class="trend"></div></section>
 <div class="overview-rankings">
-<section class="rank-group live-group" aria-labelledby="delay-rankings-title">
-<h2 class="rank-group-title" id="delay-rankings-title"><span data-i18n="实时连接">实时连接</span><button class="quiet rank-toggle" type="button" aria-expanded="false" aria-controls="live-grid" data-i18n="展开实时榜单">展开实时榜单</button></h2><div id="live-grid" class="rank-group-grid">
+<section class="rank-group" aria-labelledby="delay-rankings-title">
+<h2 class="rank-group-title" id="delay-rankings-title"><span data-i18n="实时连接">实时连接</span></h2><div class="rank-group-grid">
 <section class="panel"><h2><span data-i18n="在线连接 · 拖延时长 TOP 10">在线连接 · 拖延时长 TOP 10</span></h2><p class="muted"><span data-i18n="按累计主动延迟排序，包含当前延迟；等待客户端及心跳间隔不计入。">按累计主动延迟排序，包含当前延迟；等待客户端及心跳间隔不计入。</span></p><ol id="rank-delays" class="rank-list live-rank-list"></ol></section>
 <section class="panel"><h2><span data-i18n="单 IP · 实时并发 TOP 10">单 IP · 实时并发 TOP 10</span></h2><p class="muted"><span data-i18n="按当前在线连接数排序，同一 IP 合并；显示快照时的并发。">按当前在线连接数排序，同一 IP 合并；显示快照时的并发。</span></p><ol id="rank-concurrency" class="rank-list live-rank-list"></ol></section>
 </div></section>
-<section class="rank-group history-group" aria-labelledby="source-rankings-title">
-<h2 class="rank-group-title" id="source-rankings-title"><span data-i18n="历史来源">历史来源</span><button class="quiet rank-toggle" type="button" aria-expanded="false" aria-controls="history-grid" data-i18n="展开历史榜单">展开历史榜单</button></h2><div id="history-grid" class="rank-group-grid">
+<section class="rank-group" aria-labelledby="source-rankings-title">
+<h2 class="rank-group-title" id="source-rankings-title"><span data-i18n="历史来源">历史来源</span></h2><div class="rank-group-grid">
 <section class="panel"><h2><span data-i18n="单 IP · 最长连接时长 TOP 10">单 IP · 最长连接时长 TOP 10</span></h2><p class="muted"><span data-i18n="每个 IP 取单次连接的最长持续时间；包含在线和已结束连接，与连接详情口径一致。累计实际拖延另行显示。">每个 IP 取单次连接的最长持续时间；包含在线和已结束连接，与连接详情口径一致。累计实际拖延另行显示。</span></p><ol id="rank-ip-delays" class="rank-list live-rank-list"></ol></section>
 <section class="panel"><h2><span data-i18n="来源 IP · TOP 10">来源 IP · TOP 10</span></h2><ol id="rank-sources" class="rank-list"></ol></section>
 </div></section>
-<details class="rank-group auth-group" id="auth-rankings">
-<summary id="auth-rankings-title" data-i18n="认证尝试榜单（含敏感信息）">认证尝试榜单（含敏感信息）</summary><div class="rank-group-grid">
+<section class="rank-group auth-group" id="auth-rankings" aria-labelledby="auth-rankings-title">
+<h2 class="rank-group-title" id="auth-rankings-title"><span data-i18n="认证尝试榜单（含敏感信息）">认证尝试榜单（含敏感信息）</span></h2><div class="rank-group-grid">
 <section class="panel"><h2><span data-i18n="尝试用户名 · TOP 10">尝试用户名 · TOP 10</span></h2><ol id="rank-users" class="rank-list"></ol></section>
 <section class="panel"><h2><span data-i18n="尝试密码 · TOP 10">尝试密码 · TOP 10</span></h2><p class="muted"><span data-i18n="合并密码认证与交互认证的单个密码回答，按尝试次数排序。">合并密码认证与交互认证的单个密码回答，按尝试次数排序。</span></p><ol id="rank-passwords" class="rank-list password-rank-list"></ol></section>
 <section class="panel"><h2><span data-i18n="认证方式">认证方式</span></h2><ol id="rank-methods" class="rank-list"></ol></section>
 <section class="panel"><h2><span data-i18n="客户端标识 · TOP 10">客户端标识 · TOP 10</span></h2><p class="muted"><span data-i18n="按连接次数统计完整 SSH 标识；未采集到标识的不计入。">按连接次数统计完整 SSH 标识；未采集到标识的不计入。</span></p><ol id="rank-clients" class="rank-list client-rank-list"></ol></section>
-</div></details>
+</div></section>
 </div><p id="storage-health" class="muted footnote"></p></section>
 <section id="connections-view" hidden><section class="panel"><form id="filter-form" class="filters"><label><span data-i18n="来源 IP">来源 IP</span><input name="ip" placeholder="精确匹配 IP" data-i18n-placeholder="精确匹配 IP"></label><label><span data-i18n="客户端声明用户名">客户端声明用户名</span><input name="username" placeholder="精确匹配用户名" data-i18n-placeholder="精确匹配用户名"></label><label><span data-i18n="连接状态">连接状态</span><select name="status"><option value="" data-i18n="全部状态">全部状态</option><option value="connected" data-i18n="已连接">已连接</option><option value="authenticating" data-i18n="认证中">认证中</option><option value="auth_rejected" data-i18n="认证拒绝">认证拒绝</option><option value="closed" data-i18n="已关闭">已关闭</option><option value="probe_detected" data-i18n="无凭据探针">无凭据探针</option><option value="probe_blocked" data-i18n="探针静默丢弃">探针静默丢弃</option><option value="handshake_failed" data-i18n="握手未完成">握手未完成</option><option value="rejected" data-i18n="接入拒绝">接入拒绝</option><option value="timeout" data-i18n="连接超时">连接超时</option><option value="capacity_evicted" data-i18n="容量回收">容量回收</option><option value="interrupted" data-i18n="中断">中断</option><option value="auth_interrupted" data-i18n="认证中断">认证中断</option><option value="cooldown_auth_interrupted" data-i18n="冷却重连认证中断">冷却重连认证中断</option><option value="simulated_network" data-i18n="仿真网络迟滞">仿真网络迟滞</option><option value="simulated_closed" data-i18n="仿真会话结束">仿真会话结束</option><option value="simulated_disconnect" data-i18n="旧版仿真后断开">旧版仿真后断开</option></select></label><button type="submit"><span data-i18n="筛选">筛选</span></button><button type="reset" class="quiet"><span data-i18n="重置">重置</span></button></form><p class="muted"><span data-i18n="按来源 IP 汇总，最近连接在前；筛选后只统计符合条件的连接。点击查看各次连接及认证内容。">按来源 IP 汇总，最近连接在前；筛选后只统计符合条件的连接。点击查看各次连接及认证内容。</span></p><div class="table-scroll"><table><thead><tr><th><span data-i18n="来源 IP">来源 IP</span></th><th><span data-i18n="连接次数">连接次数</span></th><th><span data-i18n="当前在线">当前在线</span></th><th><span data-i18n="最近连接">最近连接</span></th><th><span data-i18n="认证次数">认证次数</span></th><th><span data-i18n="最长在线时长">最长在线时长</span></th><th></th></tr></thead><tbody id="connection-rows"></tbody></table></div><div class="pagination"><span id="record-count"></span><div><button id="latest" class="quiet"><span data-i18n="最新一页">最新一页</span></button><button id="previous" class="quiet"><span data-i18n="上一页">上一页</span></button><span id="page-number"></span><button id="next" class="quiet"><span data-i18n="下一页">下一页</span></button><button id="oldest" class="quiet"><span data-i18n="最旧一页">最旧一页</span></button></div></div></section></section>
 <section id="settings-view" hidden>

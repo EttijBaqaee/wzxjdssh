@@ -34,11 +34,12 @@ The v2.4.4 overview uses synthetic data throughout this preview. Click to open t
 
 ## 2.4.4 Release notes
 
-2026-12-26
+First published 2026-12-26 · Reissued 2026-12-28 under the same version
 
-- **Overview:** Four current metrics come first. Totals and traffic collapse on phones. Select an underlined duration to see the original precision behind the days and hours.
-- **Rankings:** Live and historical results no longer stretch each other. Their summaries show two and five rows respectively, or one and three on phones. Expand each group for complete lists and details. Authentication rankings start collapsed; this is a display preference, not redaction or access control.
-- **Display preferences:** The browser remembers six independent switches per management path: totals, both precise durations, live rankings, history and authentication rankings. Reloading or reopening the page restores these choices. Only the switches are stored, not ranking data. On shared devices, collapse sensitive rankings before signing out. If local storage is disabled, choices last only for the current page.
+- **Already on 2.4.4?** Pull the same tag again in 1Panel, then recreate the service in the original Compose project. The default `pull_policy: missing` reuses the cached image. For offline upgrades, download and import the replacement archive.
+- **Overview:** Wide screens show twelve metrics in six columns. Phones initially show four current metrics. Switch between all and fewer metrics, or select an underlined duration to see its exact value. Each management path remembers these three choices in the browser, not ranking data. With local storage disabled, preferences last only for the current page.
+- **Rankings:** All eight panels are visible without expanding any groups. Panels in a row align to the shortest list, subject to a responsive minimum height. Titles stay in place as longer lists scroll independently. Use the mouse wheel, scrollbar, keyboard or touch.
+- **Sensitive data:** Authentication rankings, including attempted usernames and passwords, are visible after sign-in. Cover them before sharing your screen or capturing a screenshot. Sign out when finished.
 - **Refresh:** Reading position is preserved. The trend chart updates values in place without dropping the selected date or keyboard focus.
 - **Upgrade:** No changes to SSH behavior, counting rules, database schema or Compose parameters. No migration from 2.4.3 is required.
 

@@ -19,9 +19,9 @@ main{padding-top:24px;padding-bottom:20px}.page-intro{margin-bottom:12px}.tabs{m
 
 .rank-column:empty{display:none}
 
-/* Live and historical rankings are separate rows. */
+/* Live and historical rankings share a row on wide screens. */
 .overview-rankings{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
-.rank-group{min-width:0}.rank-group:first-child{grid-column:1/-1}.rank-group-title{font-size:12px;color:var(--muted);margin:0 0 6px;padding-left:2px}
+.rank-group{min-width:0}.rank-group-title{font-size:12px;color:var(--muted);margin:0 0 6px;padding-left:2px}
 .rank-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .client-rank-list .rank-name{white-space:normal;overflow-wrap:anywhere;word-break:break-word;min-width:0}
 .overview-rankings .panel{height:auto;min-height:140px;display:flex;flex-direction:column;min-width:0;overflow:visible}.overview-rankings .panel>h2,.overview-rankings .panel>p{flex-shrink:0}
@@ -548,60 +548,70 @@ img.brandmark.small{width:40px;height:40px;border-radius:9px;margin:0}
 #refresh-countdown:empty{visibility:hidden}
 #app-view:has(#settings-view:not([hidden])) :is(.refresh-picker,#refresh-countdown){display:none}
 
-/* Current readings first. Totals can be folded without changing live data. */
-#app-view:has(#overview:not([hidden])){max-width:1760px}
-#cards .cards,.overview-rankings,.rank-group-grid{gap:var(--gap)}
-#cards .cards{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+/* Compact dashboard: complete metric rows and separately scrollable rankings. */
+#app-view:has(#overview:not([hidden])){max-width:1640px}
+#cards,.overview-rankings,.rank-group-grid{gap:var(--gap)}
+#cards{grid-template-columns:repeat(4,minmax(0,1fr))}
 #cards,.trend-panel{margin-bottom:var(--gap)}
 #cards .card{display:flex;flex-direction:column;gap:4px;padding:10px var(--pad)}
-#current-metrics .card{background:linear-gradient(110deg,var(--accent-soft),var(--surface) 78%);border-color:var(--accent-line)}
-#current-metrics .value{color:var(--accent)}
-#more-metrics{margin-top:var(--gap)}
-#overview summary,.rank-group-title{font-size:13px;font-weight:600;color:var(--ink);line-height:1.5}
-#overview summary{cursor:pointer;padding:7px 0;overflow-wrap:anywhere}
-#overview summary::marker{color:var(--accent)}
-#overview summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-#overview details:not([open])>summary{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px var(--pad)}
+#cards.compact .card:not(.current){display:none}
+#more-metrics{margin-right:auto;padding:6px 10px;font-size:12px;white-space:nowrap}
+#app-view:has(#overview[hidden]) #more-metrics{display:none}
 #cards .label{font-size:12px;line-height:1.5;color:var(--label)}
 #cards .value,#cards .traffic-values{margin:0;min-height:32px;line-height:1.3;font-size:23px;font-weight:600;letter-spacing:-.3px}
 #cards .value{display:flex;align-items:center;min-width:0;overflow-wrap:anywhere}
-#cards .card-hint{margin:0;font-size:12px;line-height:1.45}
-#cards #totals .value{font-size:19px;line-height:1.3;min-height:26px}
-#cards #totals .value[title]{white-space:nowrap;font-size:clamp(15px,1.55vw,20px);background:none;color:inherit;border:0;border-radius:0;padding:0;text-decoration:underline dotted var(--muted);text-underline-offset:4px}
+#cards .card-hint{margin:0;font-size:11px;line-height:1.45}
+#cards button.value{align-self:flex-start;max-width:100%;font-size:clamp(15px,1.55vw,20px);background:none;color:inherit;border:0;border-radius:0;padding:0;text-decoration:underline dotted var(--muted);text-underline-offset:4px;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
 #cards .duration-exact{grid-column:1/-1;color:var(--accent);font-size:12px}
-#overview details:not([open])>.cards,#overview details:not([open])>.rank-group-grid{display:none}
 #cards .traffic-values{display:flex;align-items:center;gap:4px 12px}
 #cards .traffic-metric{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;letter-spacing:0}
 #cards .traffic-number{font-size:17px;line-height:1.25;font-weight:600;border-width:2px}
 #cards .traffic-label{font-size:11px;font-weight:400}
-.rank-group-title{display:flex;align-items:center;gap:10px;margin:0 0 7px;padding:0}
+.rank-group-title{display:flex;align-items:center;gap:10px;margin:0 0 7px;padding:0;font-size:13px;font-weight:600;color:var(--ink);line-height:1.5}
 .rank-group-title:after{content:"";height:1px;background:var(--line);flex:1}
-.rank-group-title .rank-toggle{order:1;color:var(--accent);padding:5px 10px;font-size:12px;min-height:30px}
-.rank-toggle:after{content:'⌄';margin-left:7px;display:inline-block}
-.rank-toggle[aria-expanded=true]:after{transform:rotate(180deg)}
 .rank-group-grid{align-items:start}
-.overview-rankings .rank-list:has(>.empty:only-child){margin:0}
+/* Floor the whole panel, not the scroll area: a short neighbour should not
+   reduce a busy ranking to a single visible entry. */
+#overview .rank-group-grid .panel{min-height:clamp(340px,40vh,380px);overflow:hidden;display:flex;flex-direction:column}
+#overview .rank-group-grid .panel>h2{flex:none;margin-bottom:8px}
+.rank-viewport{position:relative;display:flex;flex:1;min-height:0;min-width:0}
+#overview .rank-list{
+  flex:1;min-width:0;min-height:0;margin:0;padding:0 20px 0 0;overflow:auto;
+  scrollbar-width:none;overflow-anchor:none;scroll-padding-block:6px;
+}
+#overview .rank-list::-webkit-scrollbar{display:none}
+/* Keep a generous drag target without giving the rail the weight of a data bar. */
+.rank-rail{position:absolute;inset:0 -9px 0 auto;width:24px;touch-action:none;user-select:none;cursor:pointer}
+.rank-rail:before,.rank-rail span{position:absolute;border-radius:8px}
+.rank-rail:before{content:'';inset:0 11px;background:var(--line)}
+.rank-rail span{
+  inset:0 9px auto;background:var(--muted);cursor:grab;
+  background:color-mix(in srgb,var(--muted) 74%,#738da4);
+}
+@media(hover:hover){
+  .rank-rail:hover span{inset-inline:8px;background:color-mix(in srgb,var(--ink) 42%,var(--muted))}
+}
+.rank-rail:active span{inset-inline:8px;background:var(--accent);cursor:grabbing}
+@media(prefers-reduced-motion:no-preference){
+  .rank-rail span{transition:inset-inline .14s ease,background-color .14s ease}
+}
+@media(forced-colors:active){
+  #overview .rank-list{scrollbar-width:auto;padding-right:4px}
+  #overview .rank-list::-webkit-scrollbar{display:block}
+  .rank-rail{display:none}
+}
+#overview .rank-list:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
+#overview .rank-list li:last-child{border-bottom:0}
 .overview-rankings .rank-list li.empty{display:block;width:100%;text-align:left;padding:8px 0;color:var(--muted);font-size:13px}
 .overview-rankings .panel:has(.empty:only-child) .rank-list{border:0}
 #overview .live-detail{font-size:12px;min-height:26px;padding:3px 8px}
 #overview .rank-list .ip-geo{line-height:1.45}
 #overview .live-delay-label{font-size:11px}
-#overview :is(#live-grid,#history-grid):not(.expanded) .panel>p{display:none}
-#live-grid:not(.expanded) li:nth-child(n+3),#history-grid:not(.expanded) li:nth-child(n+6){display:none}
-#live-grid:not(.expanded) :is(.live-detail,.ip-geo,.live-rank-info .muted){display:none}
-#live-grid:not(.expanded) .live-source{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#live-grid:not(.expanded) .live-delay-metric{display:flex;gap:6px;align-items:baseline;max-width:none}
-#live-grid:not(.expanded) .rank-list{min-height:68px;margin:0}
-#live-grid:not(.expanded) .rank-list li{align-items:center}
-#history-grid:not(.expanded) .rank-inline-meta .live-detail{display:none}
-#history-grid:not(.expanded) .rank-inline-meta .muted{font-size:11px}
-#history-grid:not(.expanded) .live-rank-info{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
-#history-grid:not(.expanded) .ip-geo{margin-top:0}
-#history-grid:not(.expanded) .rank-inline-meta{flex-basis:100%}
-#history-grid:not(.expanded) .rank-inline-meta .muted{margin:0}
+#overview .live-detail{max-width:100%;overflow-wrap:anywhere}
+#overview .live-rank-info .muted{overflow-wrap:anywhere}
 #overview .rank-list .rank-name{min-width:0}
 #overview .trend .chart-axis{font-size:12px}
-#overview .trend svg{height:188px}
+#overview .trend svg{height:176px}
 #trend:has(>.empty){height:auto;min-height:0}
 #trend>.empty{margin:0;padding:8px 0;font-size:12px;color:var(--muted)}
 #app-view .trend-panel:has(#trend>.empty) .legend{display:none}
@@ -614,29 +624,34 @@ img.brandmark.small{width:40px;height:40px;border-radius:9px;margin:0}
   #connections-view .table-scroll :is(td,th):not(:first-child,:last-child){text-align:center}
 }
 @media(max-width:960px){
-  #cards .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #live-grid:not(.expanded) .live-delay-label{display:none}
+  #overview .rank-group-grid .panel{min-height:clamp(310px,37vh,350px)}
+  #cards:not(.compact){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #cards.compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #more-metrics{margin:0}
+  .console-toolbar .update-control{margin-left:auto}
 }
 @media(min-width:1260px){
+  #cards:not(.compact){grid-template-columns:repeat(6,minmax(0,1fr))}
+  .overview-rankings{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .auth-group{grid-column:1/-1}
   .auth-group .rank-group-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-  #cards #totals .card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px}
-  #cards #totals .card-hint{grid-column:1/-1;align-self:start}
-  #cards #totals .traffic-card{display:flex;align-items:flex-start}
-  #cards #totals .traffic-values{gap:2px 14px;min-height:0}
-  #cards #totals .traffic-number{font-size:15px}
+}
+@media(max-width:760px){
+  .console-toolbar .tabs{flex:1;width:auto}
+  #more-metrics{padding:6px 7px;font-size:11px}
+}
+@media(max-width:480px){
+  .console-toolbar .tabs{flex-basis:100%}
+  #more-metrics{order:2;min-height:30px;width:100%}
 }
 @media(max-width:700px){
-  #cards .card-hint{font-size:11px}
-  #cards #totals .value[title]{font-size:clamp(13px,4.1vw,17px)}
+  #overview .rank-group-grid .panel{min-height:clamp(260px,34vh,300px)}
+  #cards:not(.compact){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #cards button.value{font-size:clamp(13px,4.1vw,17px)}
   #overview .trend svg{height:164px}
   #overview .rank-list li{column-gap:6px}
-  #overview .rank-toggle{min-height:34px}
-  #live-grid:not(.expanded) .rank-list{min-height:38px}
-  :lang(en) #current-metrics .card-hint{min-height:4.35em}
-  #live-grid:not(.expanded) .rank-list li:nth-child(n+2),#history-grid:not(.expanded) .rank-list li:nth-child(n+4){display:none}
-  #live-grid:not(.expanded) .rank-list li:not(.empty){grid-template-columns:18px minmax(0,1fr) auto}
-  #live-grid:not(.expanded) .rank-list .rank-count{grid-column:3}
-  #overview .rank-group-grid.expanded .live-detail{min-height:34px}
+  :lang(en) #cards .current .card-hint{min-height:4.35em}
+  #overview .rank-group-grid .live-detail{min-height:32px}
   #overview .live-delay-metric{justify-self:start;text-align:left}
   #overview .live-rank-list .rank-count{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 }

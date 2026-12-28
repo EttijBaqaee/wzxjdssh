@@ -26,7 +26,7 @@ $('logout').addEventListener('click',async()=>{try{await api('logout',{method:'P
 function setText(node,value){if(node.textContent!==value)node.textContent=value;}
 function updateRows(id,rows){
   const list=$(id);
-  const focused=list.contains(document.activeElement)?document.activeElement:null;
+  const focused=list.contains(document.activeElement)&&document.activeElement.matches('button')?document.activeElement:null;
   const key=focused?.closest('li')?.rowKey;
   const action=focused?Array.from(focused.closest('li').querySelectorAll('button')).indexOf(focused):-1;
   rows.forEach((row,i)=>{
@@ -37,14 +37,15 @@ function updateRows(id,rows){
   while(list.children.length>rows.length)list.lastElementChild.remove();
   if(focused&&!focused.isConnected){
     const row=Array.from(list.children).find(r=>r.rowKey===key);
-    const button=row?.querySelectorAll('button')[action]||list.closest('.rank-group').querySelector('.rank-toggle');
-    button?.focus({preventScroll:true});
+    const target=row?.querySelectorAll('button')[action]||list;
+    target.focus({preventScroll:true});
   }
 }
 function rank(id,items,empty=t('（空用户名）')){
   const rows=items.map((item,i)=>{
     const row=el('li'),name=el('span',item.name||empty,'rank-name');
     name.title=item.name;
+    row.rowKey=item.name;
     if(id==='rank-sources'){name.classList.add('rank-source-name');name.append(geoNode(item.name));}
     row.append(el('span',String(i+1).padStart(2,'0'),'rank-number'),name,el('span',number(item.count),'rank-count'));
     return row;
@@ -161,51 +162,35 @@ function rememberExpansion(id,open){
   expansionChoices.set(id,open);
   try{localStorage.setItem(expansionPrefix+id,String(open));}catch{}
 }
-function defaultMetrics(){
-  $('more-metrics').open=expandedByChoice('more-metrics',!compactScreen.matches);
+function displayMetrics(expanded){
+  $('cards').classList.toggle('compact',!expanded);
+  $('more-metrics').setAttribute('aria-expanded',String(expanded));
+  setText($('more-metrics'),expanded?t('精简指标'):t('全部指标'));
 }
-for(const id of ['more-metrics','auth-rankings']){
-  const section=$(id);
-  section.querySelector('summary').addEventListener('click',event=>{
-    event.preventDefault();
-    section.open=!section.open;
-    rememberExpansion(id,section.open);
-  });
-}
-compactScreen.addEventListener('change',defaultMetrics);
-const rankToggles=document.querySelectorAll('.rank-toggle');
-function toggleRanking(button,expanded){
-  const live=button.getAttribute('aria-controls')==='live-grid';
-  button.setAttribute('aria-expanded',String(expanded));
-  $(button.getAttribute('aria-controls')).classList.toggle('expanded',expanded);
-  setText(button,live?(expanded?t('收起实时榜单'):t('展开实时榜单')):(expanded?t('收起历史榜单'):t('展开历史榜单')));
-}
-rankToggles.forEach(button=>button.addEventListener('click',()=>{
-  const expanded=button.getAttribute('aria-expanded')!=='true';
-  toggleRanking(button,expanded);
-  rememberExpansion(button.getAttribute('aria-controls'),expanded);
-}));
-document.addEventListener('console-login',()=>{
-  defaultMetrics();
-  $('auth-rankings').open=expandedByChoice('auth-rankings');
-  rankToggles.forEach(button=>toggleRanking(button,expandedByChoice(button.getAttribute('aria-controls'))));
+$('more-metrics').addEventListener('click',()=>{
+  const expanded=$('cards').classList.contains('compact');
+  rememberExpansion('more-metrics',expanded);
+  displayMetrics(expanded);
 });
+function restoreMetrics(){
+  displayMetrics(expandedByChoice('more-metrics',!compactScreen.matches));
+}
+compactScreen.addEventListener('change',restoreMetrics);
+document.addEventListener('console-login',restoreMetrics);
 document.addEventListener('console-logout',()=>{
-  $('auth-rankings').open=false;
   for(const list of $('auth-rankings').querySelectorAll('ol'))list.replaceChildren();
-  rankToggles.forEach(button=>toggleRanking(button,false));
 });
 
 function shortTime(ms){
   const hours=Math.floor(ms/3600000);
   return hours>=24?t('{days} 天 {hours} 小时',{days:Math.floor(hours/24),hours:hours%24}):liveDuration(ms);
 }
-function metricCards(id,items){
-  const group=$(id);
-  items.forEach(([label,value,hint,exact,preference],i)=>{
+function metricCards(items){
+  const group=$('cards');
+  items.forEach(([label,value,hint,{current,exact,preference}={}],i)=>{
     let card=group.children[i];
     if(!card){
-      card=el('div',undefined,'card');
+      card=el('div',undefined,current?'card current':'card');
       const amount=el(exact?'button':'div','','value');
       if(exact){
         amount.type='button';amount.setAttribute('aria-controls',preference);
@@ -226,7 +211,7 @@ function metricCards(id,items){
     }
     setText(card.children[1],value);
     setText(card.children[2],hint);
-    if(exact){
+    if(preference){
       card.children[1].title=exact;card.children[1].setAttribute('aria-label',label+' · '+exact);
       setText(card.querySelector('.duration-exact'),exact);
     }
@@ -234,29 +219,131 @@ function metricCards(id,items){
 }
 function renderMetrics(data){
   const s=data.stored,live=data.runtime.live;
-  metricCards('current-metrics',[
-    [t('当前在线'),number(data.runtime.active),t('服务端持有的连接；仿真尚未确认 {unverified} 条，核验中 {pending} 条',{unverified:number(live.simulated_unverified_connections),pending:number(live.simulated_pending_checks)})],
-    [t('拖延中 IP'),number(live.held_ips),t('已进入拖延流程且仍在线；此刻延迟响应 {count} 个',{count:number(live.delaying_ips)})],
-    [t('拖延中连接'),number(live.held_connections),t('含等待下一步及待核验连接；此刻延迟响应 {count} 条',{count:number(live.delaying_connections)})],
-    [t('今日连接 · UTC'),number(s.today),t('按 UTC 日期统计')]
-  ]);
-  metricCards('totals',[
+  metricCards([
     [t('累计连接'),number(s.connections),t('当前保留的连接记录')],
-    [t('独立来源 IP'),number(s.unique_ips),t('当前保留记录中的来源 IP')],
+    [t('当前在线'),number(data.runtime.active),t('服务端持有的连接；仿真尚未确认 {unverified} 条，核验中 {pending} 条',{unverified:number(live.simulated_unverified_connections),pending:number(live.simulated_pending_checks)}),{current:true}],
+    [t('拖延中 IP'),number(live.held_ips),t('已进入拖延流程且仍在线；此刻延迟响应 {count} 个',{count:number(live.delaying_ips)}),{current:true}],
+    [t('拖延中连接'),number(live.held_connections),t('含等待下一步及待核验连接；此刻延迟响应 {count} 条',{count:number(live.delaying_connections)}),{current:true}],
+    [t('累计实际拖延'),shortTime(data.total_delayed_ms),t('各连接实际等待之和，含在线未结束等待；并发分别累加'),{exact:liveDuration(data.total_delayed_ms),preference:'delay-exact'}],
+    [t('仿真已确认在线'),shortTime(data.total_verified_post_auth_ms),t('累计至有效 SSH 心跳回复；后续待核验时间不计入，旧记录不补算'),{exact:liveDuration(data.total_verified_post_auth_ms),preference:'verified-exact'}],
     [t('认证尝试'),number(s.attempts),t('包含密码、交互回答及公钥探测')],
+    [t('独立来源 IP'),number(s.unique_ips),t('当前保留记录中的来源 IP')],
+    [t('今日连接 · UTC'),number(s.today),t('按 UTC 日期统计'),{current:true}],
     [t('认证拒绝'),number(s.auth_rejected),t('已返回拒绝的认证尝试次数；中断、待处理与仿真成功不计')],
-    [t('累计实际拖延'),shortTime(data.total_delayed_ms),t('各连接实际等待之和，含在线未结束等待；并发分别累加'),liveDuration(data.total_delayed_ms),'delay-exact'],
-    [t('仿真已确认在线'),shortTime(data.total_verified_post_auth_ms),t('累计至有效 SSH 心跳回复；后续待核验时间不计入，旧记录不补算'),liveDuration(data.total_verified_post_auth_ms),'verified-exact'],
     [t('接入拦截'),number(s.rejected+s.probe_blocked),t('限流等接入拒绝 {rejected} 次 · 探针静默 {probes} 次',{rejected:number(s.rejected),probes:number(s.probe_blocked)})]
   ]);
-  const traffic=trafficCard(data.traffic),prev=$('totals').querySelector('.traffic-card');
-  if(!prev)$('totals').append(traffic);
+  const traffic=trafficCard(data.traffic),prev=$('cards').querySelector('.traffic-card');
+  if(!prev)$('cards').append(traffic);
   else if(!prev.isEqualNode(traffic))prev.replaceWith(traffic);
 }
 
+const rankLists=Array.from(document.querySelectorAll('.overview-rankings .rank-list'));
+// The list is the native keyboard/touch scroll area. Mirror it with a persistent
+// pointer control, including on systems where overlay scrollbars disappear.
+function rankScrollbar(list){
+  const title=list.closest('.panel').querySelector('h2');
+  title.id=list.id+'-heading';
+  list.setAttribute('aria-labelledby',title.id);
+  const viewport=el('div',undefined,'rank-viewport');
+  const rail=el('div',undefined,'rank-rail'),thumb=el('span');
+  rail.setAttribute('aria-hidden','true');
+  rail.append(thumb);
+  list.before(viewport);
+  viewport.append(list,rail);
+  let grab=0,travel=0;
+  function draw(){
+    if(rail.hidden)return;
+    const range=list.scrollHeight-list.clientHeight;
+    const progress=range>0?Math.max(0,Math.min(1,list.scrollTop/range)):0;
+    thumb.style.transform=`translateY(${travel*progress}px)`;
+  }
+  function resize(){
+    const height=list.clientHeight,range=list.scrollHeight-height;
+    const active=height>0&&range>1;
+    rail.hidden=!active;
+    list.tabIndex=active?0:-1;
+    if(!active)return;
+    const size=Math.min(height*.8,Math.max(28,height*height/list.scrollHeight));
+    travel=height-size;
+    thumb.style.height=size+'px';
+    draw();
+  }
+  function move(event){
+    if(!rail.hasPointerCapture(event.pointerId))return;
+    const bounds=rail.getBoundingClientRect(),size=thumb.getBoundingClientRect().height;
+    const progress=(event.clientY-bounds.top-size*grab)/(bounds.height-size);
+    list.scrollTop=progress*(list.scrollHeight-list.clientHeight);
+  }
+  rail.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!event.isPrimary)return;
+    event.preventDefault();
+    const box=thumb.getBoundingClientRect(),offset=(event.clientY-box.top)/box.height;
+    grab=offset>=0&&offset<=1?offset:.5;
+    rail.setPointerCapture(event.pointerId);
+    list.focus({preventScroll:true});
+    move(event);
+  });
+  rail.addEventListener('pointermove',move);
+  rail.addEventListener('wheel',event=>{
+    if(event.ctrlKey||!event.deltaY)return;
+    const scale=event.deltaMode===1?16:event.deltaMode===2?list.clientHeight:1;
+    const previous=list.scrollTop;
+    list.scrollTop+=event.deltaY*scale;
+    if(list.scrollTop!==previous)event.preventDefault();
+  },{passive:false});
+  list.addEventListener('scroll',draw);
+  return resize;
+}
+const syncScrollbars=rankLists.map(rankScrollbar);
+function rankPositions(){
+  return rankLists.filter(list=>list.scrollTop>0&&list.clientHeight).map(list=>{
+    const top=list.getBoundingClientRect().top;
+    const row=Array.from(list.children).find(item=>item.getBoundingClientRect().bottom>top);
+    return {list,scroll:list.scrollTop,bottom:list.scrollHeight-list.clientHeight-list.scrollTop<1,
+      key:row?.rowKey,offset:row?row.getBoundingClientRect().top-top:0};
+  });
+}
+function fitRankWindows(positions=[]){
+  if($('overview').hidden||$('app-view').hidden)return;
+  const rows=new Map();
+  const limit=Math.max(compactScreen.matches?300:380,Math.min(480,Math.round(innerHeight*.44)));
+  // Measure the content, not scrollHeight: a previously stretched list can be taller than its rows.
+  for(const list of rankLists){
+    if(!list.firstElementChild||!list.offsetWidth)continue;
+    const panel=list.closest('.panel'),rect=panel.getBoundingClientRect();
+    const first=list.firstElementChild.getBoundingClientRect();
+    const last=list.lastElementChild.getBoundingClientRect();
+    const style=getComputedStyle(panel);
+    const frame=list.getBoundingClientRect().top-rect.top+parseFloat(style.paddingBottom)+parseFloat(style.borderBottomWidth);
+    const top=Math.round(rect.top);
+    if(!rows.has(top))rows.set(top,[]);
+    rows.get(top).push({panel,natural:frame+last.bottom-first.top,minimum:frame+Math.min(first.height,128)});
+  }
+  for(const row of rows.values()){
+    // Don't let an empty neighbour squeeze a populated list below one readable entry.
+    const shortest=Math.min(...row.map(item=>item.natural));
+    const readable=Math.max(...row.map(item=>item.minimum));
+    const height=Math.ceil(Math.max(readable,Math.min(shortest,limit)))+'px';
+    for(const {panel} of row)if(panel.style.height!==height)panel.style.height=height;
+  }
+  for(const {list,scroll,bottom,key,offset} of positions){
+    const item=key!=null&&Array.from(list.children).find(node=>node.rowKey===key);
+    if(bottom)list.scrollTop=list.scrollHeight;
+    else if(item)list.scrollTop+=item.getBoundingClientRect().top-list.getBoundingClientRect().top-offset;
+    else list.scrollTop=scroll;
+  }
+  for(const sync of syncScrollbars)sync();
+}
+let rankFrame=0;
+function scheduleRankFit(){
+  cancelAnimationFrame(rankFrame);
+  rankFrame=requestAnimationFrame(()=>fitRankWindows(rankPositions()));
+}
+window.addEventListener('resize',scheduleRankFit);
+document.fonts?.addEventListener('loadingdone',scheduleRankFit);
 function readingAnchor(){
   if(!scrollY)return null;
-  for(const node of document.querySelectorAll('.rank-group-title,.rank-group .panel,#auth-rankings-title,#storage-health')){
+  for(const node of document.querySelectorAll('.rank-group-title,.rank-group .panel,#storage-health')){
     const rect=node.getBoundingClientRect();
     if(rect.height&&rect.bottom>0&&rect.top<innerHeight)return {node,top:rect.top};
   }
@@ -265,7 +352,7 @@ function readingAnchor(){
 async function overview(signal){
   const data=await api('stats',{signal});
   if(signal.aborted||!state.loggedIn)return;
-  const anchor=readingAnchor(),s=data.stored;
+  const anchor=readingAnchor(),positions=rankPositions(),s=data.stored;
   state.geo=data.ip_geo||{};
   renderMetrics(data);
   rank('rank-sources',s.sources);
@@ -276,6 +363,7 @@ async function overview(signal){
   renderIPDelays(data.ip_delays);
   chart(s.daily);
   renderLive(data.runtime.live);
+  fitRankWindows(positions);
   setText($('storage-health'),t('实时指标与榜单按当前在线连接计算 · 历史统计范围：当前保留的数据 · 本次进程存储错误：')+number(data.runtime.storage_errors));
   if(anchor){
     const shift=anchor.node.getBoundingClientRect().top-anchor.top;
@@ -433,6 +521,7 @@ function renderLive(live){
   });
   const concurrency=live.ip_concurrency.map((item,index)=>{
     const row=el('li');const info=el('div',undefined,'live-rank-info');info.append(el('div',item.ip,'live-source'),geoNode(item.ip),el('div',t('其中拖延中 {count} 条',{count:number(item.delaying_connections)}),'muted'));
+    row.rowKey=item.ip;
     const count=item.connections===1?t('{count} 条连接',{count:number(1)}):number(item.connections)+t(' 条');
     row.append(el('span',String(index+1).padStart(2,'0'),'rank-number'),info,el('span',count,'rank-count'));return row;
   });

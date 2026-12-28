@@ -790,3 +790,38 @@ details[open] .strategy-toggle span:first-child,details:not([open]) .strategy-to
   .refresh-picker span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #settings-view .inline-setting button{font-size:12px;padding-inline:7px}
 }
+.period-tools,#period-options,#period-dates,.trend-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.period-tools{margin-bottom:10px;justify-content:space-between}
+#period-options{gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px}
+#period-options button{white-space:nowrap;min-height:27px;padding:4px 10px;border:1px solid transparent;background:none;font-size:12px;color:var(--muted)}
+#period-options button[aria-pressed=true],#period-options button:hover{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:600}
+#period-dates{align-items:end}#period-dates input,#period-dates button,#trend-metric{height:32px;padding:4px 8px;font-size:12px;margin-top:0}
+#period-compare{width:auto;max-width:100%;padding:4px 8px;font-size:12px;min-height:32px}
+#period-label{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-left:auto}
+#trend-metric{width:auto;max-width:100%;background:var(--surface)}
+.metric-delta{font-size:11px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:5px;overflow-wrap:anywhere}
+.metric-delta[data-direction=up]{color:var(--accent)}
+#connections-view #filter-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(285px,1.65fr) auto auto;align-items:end}
+#filter-form .sort-tools,.search-fields{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;min-width:0}
+#filter-form :is(label,input,select){min-width:0;max-width:100%;width:100%}
+#filter-form .advanced-search{grid-column:1/-1;min-width:0;font-size:12px}
+.advanced-search summary{cursor:pointer;color:var(--accent);font-weight:600;width:max-content}
+.search-fields{grid-template-columns:repeat(auto-fit,minmax(min(172px,100%),1fr));padding:10px 0;border-bottom:1px solid var(--line);align-items:end}
+#settings-view #build-status{grid-column:2;grid-row:2;margin:0}
+#settings-view #release-check{grid-column:3;grid-row:1/3}
+@media(max-width:1100px){
+  #connections-view #filter-form{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #filter-form .sort-tools{grid-column:1/-1}
+  #filter-form button[type=submit]{grid-column:1/3}
+}
+@media(max-width:700px){
+  #connections-view #filter-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #connections-view #filter-form :is(.sort-tools,.search-fields) label:last-of-type,#filter-form button[type=submit]{grid-column:auto}
+  #period-options{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #period-options button{white-space:normal;padding-inline:2px;line-height:1.25;height:100%}
+  #period-dates{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #period-dates label,#period-dates input{min-width:0;width:100%}
+  #period-dates button{grid-column:1/-1}.trend-controls{width:100%;justify-content:space-between}
+  #settings-view #build-status{grid-column:1/-1;grid-row:auto}
+  #settings-view #release-check{grid-column:2;grid-row:1}
+}

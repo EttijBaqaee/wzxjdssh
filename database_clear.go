@@ -63,6 +63,7 @@ func (s *Store) ClearRecords(ctx context.Context) (int64, bool, error) {
 	if err = tx.Commit(); err != nil {
 		return 0, false, err
 	}
+	s.dashboard.invalidate()
 	s.capacityDeleted.Store(0)
 	s.budgetPruning = false
 	s.budgetCheckedAt = time.Time{}

@@ -1,6 +1,19 @@
 # 更新日志
 
-按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.4)。
+按版本记录功能变化与升级要求。当前部署方法见 [README](README.md#deployment)，最新版本的源码与离线镜像见 [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.5.0)。
+
+<a id="release-2-5-0"></a>
+
+## 2.5.0 更新说明
+
+2026-12-28 · [GitHub Release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.5.0)
+
+- 新增统计时段、环比与同比，可选择等长上期或去年同期。今天按 UTC 比较相同已过时长，近 7、30、90 天含今天，自定义最多 366 天。趋势可查看连接与认证、独立 IP、拖延、流量及并发峰值。
+- 概览分级读取，实时视图不再依赖历史查询。相同历史查询共用有限缓存，写入、过期清理、容量回收和清库成功后失效。保留原始统计 API 和 SQLite 版本 4。
+- 记录支持按连接开始日期、在线状态、认证方式、地区、ASN、关闭原因、时长和流量过滤。筛选后按 IP 聚合，支持八种排序及 25/50/100 条分页。
+- 管理设置展示构建编号、提交、时间、平台。版本检查支持同版本的新构建，缺少构建信息时不根据 Release 更新时间推测升级。
+- Linux amd64 正式镜像与离线归档从同一构建生成。构建编号为 `2026122801`；同版本后续正式构建需使用更大的编号。
+- 从 2.4.x 升级保持原项目名、hostkeys 与 records 卷、管理设置和 SQLite 结构版本 4。只替换镜像标签并重建容器；备份方式和代理兼容性见配套编排文档。
 
 <a id="release-2-4-4"></a>
 

@@ -127,16 +127,23 @@ func (s *Store) fastIPs(ctx context.Context, f RecordFilter) (IPRecordPage, erro
 	out.Page = recordPage(f, out.Total)
 	values := append([]any{time.Now().UnixMilli()}, args...)
 	values = append(values, f.Limit, (out.Page-1)*f.Limit)
+	order := "g.last_seen DESC,g.latest_id DESC,g.ip"
+	if a := f.Advanced; a.enabled {
+		field := map[string]string{"first": "g.first_seen", "last": "g.last_seen", "connections": "g.connections", "attempts": "g.attempts", "duration": "longest", "active": "g.active", "delay": "g.delayed_ms"}[a.order]
+		if field != "" {
+			order = field + " " + a.direction + ",g.ip"
+		}
+	}
 	rows, err := tx.QueryContext(ctx, `SELECT g.ip,g.connections,g.active,g.attempts,g.first_seen,g.last_seen,
- MAX(g.longest_ms,COALESCE(?-(SELECT MIN(started_at) FROM connections a WHERE a.ip=g.ip AND a.ended_at IS NULL),0)),
- g.latest_id,c.status,COALESCE(m.label,'') FROM analytics_ips g JOIN connections c ON c.id=g.latest_id LEFT JOIN connection_marks m ON m.connection_id=g.latest_id
- WHERE `+where+` ORDER BY g.last_seen DESC,g.latest_id DESC,g.ip LIMIT ? OFFSET ?`, values...)
+ MAX(g.longest_ms,COALESCE(?-(SELECT MIN(started_at) FROM connections a WHERE a.ip=g.ip AND a.ended_at IS NULL),0)) AS longest,
+ g.latest_id,c.status,COALESCE(m.label,''),g.delayed_ms FROM analytics_ips g JOIN connections c ON c.id=g.latest_id LEFT JOIN connection_marks m ON m.connection_id=g.latest_id
+ WHERE `+where+` ORDER BY `+order+` LIMIT ? OFFSET ?`, values...)
 	if err != nil {
 		return out, err
 	}
 	for rows.Next() {
 		var item IPRecord
-		if err = rows.Scan(&item.IP, &item.Connections, &item.Active, &item.AuthAttempts, &item.FirstSeen, &item.LastSeen, &item.LongestMS, &item.LatestID, &item.LatestStatus, &item.ClientMark); err != nil {
+		if err = rows.Scan(&item.IP, &item.Connections, &item.Active, &item.AuthAttempts, &item.FirstSeen, &item.LastSeen, &item.LongestMS, &item.LatestID, &item.LatestStatus, &item.ClientMark, &item.Delay); err != nil {
 			rows.Close()
 			return out, err
 		}
@@ -199,6 +206,10 @@ func (s *Store) fastDelayRanking(ctx context.Context, active []liveDelay) ([]IPD
 		return nil, err
 	}
 	defer tx.Rollback()
+	return allDelayRanks(ctx, tx, active)
+}
+
+func allDelayRanks(ctx context.Context, tx *sql.Tx, active []liveDelay) ([]IPDelay, error) {
 	candidates := map[string]*IPDelay{}
 	rows, err := tx.QueryContext(ctx, `SELECT ip,delayed_ms,longest_ms,longest_id,max_delayed_ms FROM analytics_ips WHERE delayed_ms>0 ORDER BY longest_ms DESC,delayed_ms DESC,ip LIMIT 10`)
 	if err != nil {
@@ -320,7 +331,7 @@ func (s *Store) fastDelayRanking(ctx context.Context, active []liveDelay) ([]IPD
 	if len(out) > 10 {
 		out = out[:10]
 	}
-	return out, tx.Commit()
+	return out, nil
 }
 
 // Read the covering index to select IPs, then aggregate only the visible page.

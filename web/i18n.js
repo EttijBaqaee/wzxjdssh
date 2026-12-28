@@ -489,6 +489,31 @@
   "访问者接口：":"Visitor endpoint: ","第二路来源：":"Second source: ","来访者 IP 暂不可用":"Visitor IP unavailable",
   "校验仅比较两路观测地址，不作为身份认证。":"This compares two observed addresses; it does not authenticate identity."
  });
+ Object.assign(english,{
+  '全部':'All','今天':'Today','昨天':'Yesterday','近 7 天':'7 days','近 30 天':'30 days','近 90 天':'90 days','自定义':'Custom',
+  '统计范围':'Reporting period','开始日期':'Start date','结束日期':'End date','应用范围':'Apply dates','趋势指标':'Trend metric',
+  '全部保留数据 · UTC':'All retained data · UTC','对比':'vs.','对比时段记录可能不完整':'Prior period may be incomplete',
+  '对比方式':'Compare with','环比 · 上期':'Previous period','同比 · 去年同期':'Previous year','去年同期':'Last year',
+  '所选时段暂无数据。':'No data for this period.','按连接开始时间统计':'Grouped by connection start time',
+  '统计范围内的来源 IP':'Source IPs in this period','所选时段开始的连接，含在线连接':'Connections started in this period, including active ones',
+  '按天':'Daily','按小时':'Hourly','按周':'Weekly','按多周':'Multi-week intervals','在线连接峰值':'Peak concurrent connections',
+  '新增':'New','上期':'Prior','收发合计':'Total traffic','正在读取…':'Loading…','历史榜单':'Rankings',
+  '实时指标与今日连接不受范围影响。时长与流量按连接开始日归组，认证按发生日统计。存储错误：':'Live metrics and today’s count ignore the period. Durations and traffic use connection start dates; attempts use event dates. Storage errors: ',
+  '请选择先后正确且不超过 366 天的日期。':'Select an ordered period of up to 366 days.',
+  '统计范围或指标无效':'Invalid period or metric','统计暂不可用，请重试或缩短日期范围':'Statistics unavailable. Retry or select a shorter period.',
+  '高级筛选':'Advanced filters','排序依据':'Sort by','排序方向':'Direction','降序':'Descending','升序':'Ascending','每页条数':'Page size',
+  '开始日期 · UTC':'Start date · UTC','结束日期 · UTC':'End date · UTC','在线状态':'Activity','仅在线':'Active only','已结束':'Ended',
+  '国家、地区或省份':'Country, region or province','名称或国家代码':'Name or ISO code','精确原因代码':'Exact reason code',
+  '最短时长 (ms)':'Min duration (ms)','最长时长 (ms)':'Max duration (ms)','最小拖延 (ms)':'Min delay (ms)','最大拖延 (ms)':'Max delay (ms)',
+  '最小收发合计 (B)':'Min traffic (B)','最大收发合计 (B)':'Max traffic (B)','首页':'First','末页':'Last','首次连接':'First seen',
+  '仅汇总匹配的连接。时间按连接开始日筛选；明细继承筛选条件。':'Only matching connections are counted. Dates use connection start times. Details inherit these filters.',
+  '仅显示符合筛选条件的连接。':'Only matching connections are shown.',
+  '筛选条件无效，请检查日期、范围和排序。':'Check dates, numerical bounds and sort order.',
+  '归属查询过大或超时，请缩小查询范围。':'Geolocation lookup exceeded its limit. Narrow the search.',
+  '· 同版本有新构建，请重新拉取镜像':'· New build of the same version. Pull the image again.',
+  '· 自定义构建':'· Custom build','自定义构建':'Custom build','· 无法核对构建号':'· Build cannot be compared',
+  '· 当前构建领先':'· Running a newer build','发布构建':'Published build','同版本有新构建':'New build of the same version'
+ });
  function t(value,params){
   if(typeof value!=='string')return value;
   const translated=language==='en'?english[value.trim()]:undefined;

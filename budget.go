@@ -380,6 +380,7 @@ func (s *Store) enforceBudgetTargetLocked(target int64) error {
 			if err = tx.Commit(); err != nil {
 				return err
 			}
+			s.dashboard.invalidate()
 			s.capacityDeleted.Add(deleted)
 			live, err = s.liveDatabaseBytes(s.db)
 			if err != nil {

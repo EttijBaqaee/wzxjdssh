@@ -17,6 +17,7 @@ import (
 )
 
 type Store struct {
+	dashboard         dashboardCache
 	fileInfo          os.FileInfo
 	fault             atomic.Pointer[storageFault]
 	fatalErrors       chan error
@@ -74,6 +75,7 @@ type AuthRecord struct {
 	Result       string `json:"result"`
 }
 type RecordFilter struct {
+	Advanced             recordOptions
 	Page, Limit          int
 	Last                 bool
 	IP, Username, Status string
@@ -513,13 +515,21 @@ func (s *Store) List(ctx context.Context, f RecordFilter) (RecordPage, error) {
 		f.Limit = 25
 	}
 	out := RecordPage{Items: []ConnectionRecord{}, Page: f.Page, Limit: f.Limit}
+	if f.Advanced.enabled {
+		return s.filteredRecords(ctx, f)
+	}
 	where, args := recordWhere(f)
-	if err := s.reader.QueryRowContext(ctx, `SELECT COUNT(*) FROM connections WHERE `+where, args...).Scan(&out.Total); err != nil {
+	tx, err := s.reader.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return out, err
+	}
+	defer tx.Rollback()
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM connections WHERE `+where, args...).Scan(&out.Total); err != nil {
 		return out, err
 	}
 	out.Page = recordPage(f, out.Total)
 	args = append(args, f.Limit, (out.Page-1)*f.Limit)
-	rows, err := s.reader.QueryContext(ctx, `SELECT `+connectionColumns+` FROM connections WHERE `+where+` ORDER BY started_at DESC,id DESC LIMIT ? OFFSET ?`, args...)
+	rows, err := tx.QueryContext(ctx, `SELECT `+connectionColumns+` FROM connections WHERE `+where+` ORDER BY started_at DESC,id DESC LIMIT ? OFFSET ?`, args...)
 	if err != nil {
 		return out, err
 	}

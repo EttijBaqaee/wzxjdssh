@@ -281,7 +281,7 @@ func (w *Web) Handler() http.Handler {
 		rw.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		rw.Write(data)
 	})
-	for _, name := range []string{"geo.js", "admin.js", "releases.js", "i18n.js", "visitor.js"} {
+	for _, name := range []string{"geo.js", "admin.js", "releases.js", "i18n.js", "visitor.js", "insights.js"} {
 		mux.HandleFunc("GET /"+name, func(rw http.ResponseWriter, r *http.Request) {
 			data, _ := fs.ReadFile(files, name)
 			rw.Header().Set("Content-Type", "application/javascript; charset=utf-8")
@@ -450,6 +450,10 @@ func (w *Web) storageState(rw http.ResponseWriter, r *http.Request) {
 }
 
 func (w *Web) stats(rw http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Has("part") || r.URL.Query().Has("range") {
+		w.dashboardPart(rw, r)
+		return
+	}
 	live := map[string]any{}
 	var measured []liveDelay
 	if w.snapshot != nil {
@@ -551,15 +555,13 @@ func (w *Web) settings(rw http.ResponseWriter, r *http.Request) {
 	sendJSON(rw, 200, result)
 }
 func (w *Web) connections(rw http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	page, _ := strconv.Atoi(q.Get("page"))
-	limit, _ := strconv.Atoi(q.Get("limit"))
-	f := RecordFilter{Page: page, Limit: limit, Last: q.Get("page") == "last", IP: q.Get("ip"), Username: q.Get("username"), Status: q.Get("status")}
-	if len(f.IP) > 128 || len(f.Username) > 4096 || len(f.Status) > 64 {
-		sendJSON(rw, 400, map[string]string{"error": "筛选条件过长"})
+	ctx, cancel := context.WithTimeout(r.Context(), 13*time.Second)
+	defer cancel()
+	f, ok := w.recordFilter(ctx, rw, r.URL.Query())
+	if !ok {
 		return
 	}
-	out, err := w.store.List(r.Context(), f)
+	out, err := w.store.List(ctx, f)
 	if err != nil {
 		sendJSON(rw, 500, map[string]string{"error": "无法读取连接记录"})
 		return
@@ -570,15 +572,13 @@ func (w *Web) connections(rw http.ResponseWriter, r *http.Request) {
 	sendJSON(rw, 200, out)
 }
 func (w *Web) ips(rw http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	page, _ := strconv.Atoi(q.Get("page"))
-	limit, _ := strconv.Atoi(q.Get("limit"))
-	f := RecordFilter{Page: page, Limit: limit, Last: q.Get("page") == "last", IP: q.Get("ip"), Username: q.Get("username"), Status: q.Get("status")}
-	if len(f.IP) > 128 || len(f.Username) > 4096 || len(f.Status) > 64 {
-		sendJSON(rw, 400, map[string]string{"error": "筛选条件过长"})
+	ctx, cancel := context.WithTimeout(r.Context(), 13*time.Second)
+	defer cancel()
+	f, ok := w.recordFilter(ctx, rw, r.URL.Query())
+	if !ok {
 		return
 	}
-	out, err := w.store.ListIPs(r.Context(), f)
+	out, err := w.store.ListIPs(ctx, f)
 	if err != nil {
 		sendJSON(rw, 500, map[string]string{"error": "无法读取 IP 记录"})
 		return

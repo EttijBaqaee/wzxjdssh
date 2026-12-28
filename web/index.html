@@ -19,8 +19,19 @@
 <span id="refresh-countdown" class="muted" aria-hidden="true"></span><button id="refresh" class="quiet"><span data-i18n="刷新">刷新</span></button></div></div>
 <p id="app-error" class="error" role="alert"></p>
 <section id="overview">
+<form id="period-form" class="period-tools">
+  <div id="period-options" role="group" aria-label="统计范围" data-i18n-aria-label="统计范围"></div>
+  <select id="period-compare" aria-label="对比方式" data-i18n-aria-label="对比方式" hidden><option value="previous" data-i18n="环比 · 上期">环比 · 上期</option><option value="year" data-i18n="同比 · 去年同期">同比 · 去年同期</option></select>
+  <div id="period-dates" hidden>
+    <label><span data-i18n="开始日期">开始日期</span><input id="period-from" type="date" required disabled></label>
+    <label><span data-i18n="结束日期">结束日期</span><input id="period-to" type="date" required disabled></label>
+    <button type="submit" data-i18n="应用范围">应用范围</button>
+  </div>
+  <span class="muted" id="period-label" role="status"></span>
+</form>
+<p class="error" id="period-error" role="alert"></p>
 <div id="cards" class="cards"></div>
-<section class="panel trend-panel"><div class="panel-heading"><div><h2><span data-i18n="连接与认证趋势">连接与认证趋势</span></h2><p class="muted"><span data-i18n="最近 30 天 · UTC 日期">最近 30 天 · UTC 日期</span></p></div><div class="legend"><span class="legend-connection" data-i18n="连接">连接</span><span class="legend-attempt" data-i18n="认证尝试">认证尝试</span></div></div><div id="trend" class="trend"></div></section>
+<section class="panel trend-panel"><div class="panel-heading"><div><h2 id="trend-title" data-i18n="连接与认证趋势">连接与认证趋势</h2><p class="muted" id="trend-subtitle"></p></div><div class="trend-controls"><div class="legend"><span class="legend-connection"></span><span class="legend-attempt"></span></div><select id="trend-metric" aria-label="趋势指标" data-i18n-aria-label="趋势指标"></select></div></div><div id="trend" class="trend"></div></section>
 <div class="overview-rankings">
 <section class="rank-group" aria-labelledby="delay-rankings-title">
 <h2 class="rank-group-title" id="delay-rankings-title"><span data-i18n="实时连接">实时连接</span></h2><div class="rank-group-grid">
@@ -95,6 +106,7 @@
   <div class="action-line"><p id="clear-db-status" role="status" class="muted"></p><button id="clear-database" class="danger" type="button" disabled data-i18n="一键清理数据库">一键清理数据库</button></div>
 </section>
 </section></main><footer><span data-i18n="SSH 连接诱捕与观测">SSH 连接诱捕与观测</span></footer>
+<script src="insights.js" defer></script>
 </div>
 <dialog id="ip-dialog"><header class="dialog-heading"><div><p class="eyebrow">IP CONNECTIONS</p><h2 id="ip-title"></h2></div><button id="close-ip" class="quiet"><span data-i18n="关闭 ✕">关闭 ✕</span></button></header><p id="ip-geo" class="muted"></p><p class="muted"><span data-i18n="此 IP 下符合筛选条件的连接，最近连接在前。">此 IP 下符合筛选条件的连接，最近连接在前。</span></p><p id="ip-error" class="error" role="alert"></p><div class="table-scroll"><table><thead><tr><th><span data-i18n="连接编号">连接编号</span></th><th><span data-i18n="来源">来源</span></th><th><span data-i18n="连接时间">连接时间</span></th><th><span data-i18n="状态">状态</span></th><th><span data-i18n="认证次数">认证次数</span></th><th><span data-i18n="持续时间">持续时间</span></th><th></th></tr></thead><tbody id="ip-rows"></tbody></table></div><div class="pagination"><span id="ip-count"></span><div><button id="ip-latest" class="quiet"><span data-i18n="最新一页">最新一页</span></button><button id="ip-previous" class="quiet"><span data-i18n="上一页">上一页</span></button><span id="ip-page-number"></span><button id="ip-next" class="quiet"><span data-i18n="下一页">下一页</span></button><button id="ip-oldest" class="quiet"><span data-i18n="最旧一页">最旧一页</span></button></div></div></dialog>
 <dialog id="detail-dialog"><header class="dialog-heading"><div><p class="eyebrow">CONNECTION DETAIL</p><h2 id="detail-title"></h2></div><button id="close-detail" class="quiet"><span data-i18n="关闭 ✕">关闭 ✕</span></button></header><dl id="detail-meta" class="detail-meta"></dl><h3><span data-i18n="认证尝试">认证尝试</span></h3><p class="muted"><span data-i18n="密码与交互回答按原始尝试记录。密钥为客户端提交的公钥；公钥探测不代表持有对应私钥。">密码与交互回答按原始尝试记录。密钥为客户端提交的公钥；公钥探测不代表持有对应私钥。</span></p><div id="detail-attempts"></div><section id="detail-session" hidden><h3><span data-i18n="仿真会话阶段">仿真会话阶段</span></h3><dl id="session-meta" class="detail-meta"></dl><ol id="session-events" class="session-events"></ol></section></dialog>

@@ -123,5 +123,6 @@ func (s *Store) pruneClosedBatch(byteLimit int64) (uint64, error) {
 	if err = tx.Commit(); err != nil {
 		return 0, err
 	}
+	s.dashboard.invalidate()
 	return uint64(int64(len(ids)) + attempts), nil
 }

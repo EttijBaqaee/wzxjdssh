@@ -1,34 +1,39 @@
-# wzxjdssh
+# <img src="web/apple-touch-icon.png" alt="" width="32" height="32" align="absmiddle" /> wzxjdssh · SSH Tarpit · 2.5.0
 
-<a href="docs/images/logo-white.png"><img src="docs/images/brand-white.png" alt="wzxjdssh · SSH Tarpit logo on white" width="480"></a>
+[![简体中文](https://img.shields.io/badge/简体中文-说明文档-lightgrey)](README.md) [![English](https://img.shields.io/badge/English-Current_page-blue)](README.en.md)
 
-[![中文](https://img.shields.io/badge/Language-中文-087f79)](README.md) [![English](https://img.shields.io/badge/Language-English-087f79)](README.en.md)
+**wzxjdssh** is a self-hosted SSH honeypot. Its name comes from the initials of “我这系假的SSH”. It listens on a separate port and shows how long connections last, where they come from and when traffic peaks. It runs no system commands and offers no real shell, SFTP or port forwarding.
 
-**wzxjdssh** comes from the pinyin initials of **“我这系假的SSH”**: *wo zhe xi jia de SSH*. The SSH suffix is kept as the protocol abbreviation.
-
-A Docker-deployed SSH honeypot with real SSHv2 negotiation, delayed authentication rejection, isolated simulated sessions, SQLite records and a web console.
-
-The icon combines a slow snail, a shell-mounted terminal lure and a reinforced shell: delayed responses, SSH deception and resilience under sustained connections.
-
-Current version: [**2.4.4**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.4). Image: `ghcr.io/ettijbaqaee/wzxjdssh:2.4.4` for Linux amd64, also available under the `latest` tag.
-
-The default SSH identification is `SSH-2.0-OpenSSH_10.6p1`, the version before the [OpenSSH 10.6p2 security fix](https://www.openssh.com/txt/release-10.6p2), without a Debian suffix. Only the advertised identification changes; the underlying implementation remains Go SSH. A non-empty `WZXJDSSH_SERVER_VERSION` overrides the default.
-
-Settings shows the active SSH banner alongside session settings. Confirm the administrator password to change it without restarting. The input fixes the `SSH-2.0-` prefix; enter only the version and optional comment. The complete identification must be printable ASCII and at most 253 bytes. Changes apply to new SSH connections and leave existing connections intact. Web changes are process-local and do not modify Compose or SQLite. Restarting or reloading configuration restores the existing Compose and configuration-file precedence.
+- **SSH tarpitting:** real SSHv2 negotiation, persistent host keys, delayed rejection and optional slow banners.
+- **Persistent console:** SQLite history, IP attribution, eight rankings, charts and bilingual administration.
+- **Reporting periods:** all retained data, today, yesterday, 7/30/90 days, custom dates and year-over-year or prior-period comparison.
+- **Record search:** combine date, status, method, location, ASN, reason, duration and traffic filters with eight sort orders.
+- **Independent live refresh:** live metrics do not wait for historical statistics. Build metadata distinguishes newer versions from same-version rebuilds.
+- **Docker and 1Panel:** Linux amd64 release image, complete Compose file and offline archive.
 
 **Quick navigation**
 
-- **Project:** [Console preview](#preview) · [Release notes](#release-2-4-4) · [Full changelog](CHANGELOG.md)
-- **Deployment:** [Docker and 1Panel](#deployment) · [Configuration and storage](#configuration) · [Upgrades](#upgrades)
-- **Project terms:** [License](#license) · [Privacy notice](#privacy) · [Disclaimer](#disclaimer)
+- **Project:** [Preview](#section-1) · [Release notes](#release-2-5-0) · [Changelog](CHANGELOG.md)
+- **Deployment:** [Docker image](#section-2) · [1Panel](#section-5) · [Offline package](#section-10)
+- **Configuration:** [Compose file](#section-3) · [Environment](#section-4) · [Ports and paths](#section-7) · [Nginx](#section-8)
+- **Operations:** [Statistics and filters](#section-6) · [Storage](#section-9) · [Upgrades and backups](#section-11) · [FAQ](#section-12)
+- **Terms:** [License](#section-13) · [Privacy](#section-14) · [Disclaimer](#section-15)
 
-<a id="preview"></a>
+<a id="release-2-5-0"></a>
 
-## Management console preview
+## 2.5.0 Release notes
 
-[![v2.4.4 overview with current metrics, totals, trends and separate rankings](docs/images/admin-console-2.4.4.en.png)](docs/images/admin-console-2.4.4.en.png)
+2026-12-28 · [GitHub release and downloads](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.5.0)
 
-The v2.4.4 overview uses synthetic data throughout this preview. Click to open the full image.
+- **Reporting periods and comparisons:** UTC all-time, today, yesterday, 7/30/90 days and custom dates. Compare equal intervals with the previous period or the same date last year; February 29 maps to February 28. Charts cover connections, attempts, distinct IPs, delay, traffic and peak concurrency.
+- **Separate live and historical reads:** Live metrics and both live rankings do not depend on history queries. Historical totals, rankings and trends refresh independently. Committed writes, retention, capacity cleanup and database clearing invalidate cached results. Slow or failed historical queries do not block live data.
+- **Advanced record search:** Filter by time, online state, method, country/region/province, ASN, close reason, duration, delay and transferred bytes. Sort by eight metrics, page by 25/50/100 items, and carry the same filters into connection details.
+- **Build identity:** Settings shows each official build's increasing number, revision and time. Update checks recognize a newer build of the same version. Custom builds and missing metadata are labeled separately; release edit times are not used to guess updates.
+- **Upgrade compatibility:** Keep the Compose project, both volumes and administrator configuration. SQLite remains at schema version 4. No new container privileges or runtime environment variables. Upgrading from 2.4.x needs no database migration.
+- **Metric boundaries:** Durations and traffic use connection start dates; authentication attempts use event times. Retention can leave gaps, in which case year-over-year or prior-period percentages are suppressed. Records and authentication attempts contain sensitive data; restrict console access and redact screenshots.
+
+<details>
+<summary>Previous release notes (2.0.0–2.4.4)</summary>
 
 <a id="release-2-4-4"></a>
 
@@ -36,15 +41,11 @@ The v2.4.4 overview uses synthetic data throughout this preview. Click to open t
 
 First published 2026-12-26 · Reissued 2026-12-28 under the same version
 
-- **Already on 2.4.4?** Pull the same tag again in 1Panel, then recreate the service in the original Compose project. The default `pull_policy: missing` reuses the cached image. For offline upgrades, download and import the replacement archive.
-- **Overview:** Wide screens show twelve metrics in six columns. Phones initially show four current metrics. Switch between all and fewer metrics, or select an underlined duration to see its exact value. Each management path remembers these three choices in the browser, not ranking data. With local storage disabled, preferences last only for the current page.
-- **Rankings:** All eight panels are visible without expanding any groups. Panels in a row align to the shortest list, subject to a responsive minimum height. Titles stay in place as longer lists scroll independently. Use the mouse wheel, scrollbar, keyboard or touch.
-- **Sensitive data:** Authentication rankings, including attempted usernames and passwords, are visible after sign-in. Cover them before sharing your screen or capturing a screenshot. Sign out when finished.
-- **Refresh:** Reading position is preserved. The trend chart updates values in place without dropping the selected date or keyboard focus.
-- **Upgrade:** No changes to SSH behavior, counting rules, database schema or Compose parameters. No migration from 2.4.3 is required.
-
-<details>
-<summary>Previous release notes (2.0.0–2.4.3)</summary>
+- **Overview:** Wide screens show twelve metrics in six columns. Phones initially show four current metrics. Switch between all and fewer metrics, or select an underlined duration to see its exact value.
+- **Rankings:** All eight panels are visible. Panels align within each row, and longer lists scroll independently.
+- **Sensitive data:** Authentication rankings include attempted usernames and passwords after sign-in. Redact shared screens and screenshots; sign out when finished.
+- **Refresh:** Reading position and trend focus are retained. Longest per-IP connection and total active delay are separate measures.
+- **Compatibility:** No changes to SSH behavior, metric definitions, database schema or Compose parameters.
 
 <a id="release-2-4-3"></a>
 
@@ -191,70 +192,155 @@ First published 2026-12-26 · Reissued 2026-12-28 under the same version
 
 </details>
 
-## Web console languages and appearance
+---
 
-The sign-in page and console support Chinese and English. On first visit, the browser's preferred language selects Chinese for `zh` variants and English for other languages. The **English / 中文** button changes the language and remembers the preference in the browser. Switching language reloads the page while preserving the authenticated session.
+<a id="section-1"></a>
+<a id="preview"></a>
 
-Navigation, statistics, connection details, settings, warnings, version notices, dates and numbers follow the selected language. Submitted usernames, passwords, public keys and SSH client identifications remain unchanged. Location names and protocol identifiers retain their original database or protocol values.
+## Console preview
 
-Light and dark appearance follows the browser until manually changed. Theme changes use a short, gentle color transition without moving page elements. Browsers requesting reduced motion switch immediately.
+<p align="center">
+  <img src="docs/images/admin-console-2.5.0.en.png" alt="Seven-day overview, previous period comparison and eight rankings" width="100%" />
+  <img src="docs/images/records-2.5.0.en.png" alt="Advanced filters and connections grouped by IP" width="100%" />
+</p>
 
-## Traffic and trend statistics
+Statistics and connection records in 2.5.0. Data and the `new` notification are simulated. Redact addresses and authentication details before sharing live screenshots.
 
-The header shows the visitor's IPv4/IPv6 address, location, ASN and organization using the local databases. It compares a browser-side IP endpoint (`WZXJDSSH_VISITOR_IP_URL`, default `/get-my-ip`) with the trusted reverse-proxy or socket source. Different results are shown together; an unavailable endpoint falls back to the server-observed address. Configure `WZXJDSSH_TRUSTED_PROXIES` with only actual proxy IPs/CIDRs (default loopback; `none` ignores forwarded headers). The endpoint accepts JSON with an `ip` field or a plain IP address. A cross-origin endpoint needs CORS; no administrator credentials are sent to it. GeoCN downloads from `ljxi/GeoCN` first and falls back to PBH-BTN; City and ASN retain their existing sources.
-
-The overview shows total SSH bytes sent and received by the server across retained history and live connections. A red thick underline marks sent traffic when it is larger; a green underline marks received traffic when it is larger. Equal totals have no colored underline. Deleting history or clearing the database also removes its traffic from the totals.
-
-Hover over the trend chart, tap it on a touchscreen, or use the keyboard to see the UTC date and actual connection and authentication counts. The selected date is retained across refreshes and window resizing.
-
-## How it works
-
-In the default `ssh` mode, the server exchanges SSH identification strings, negotiates real key exchange, signs with persistent host keys and establishes an encrypted transport. Password, public-key and keyboard-interactive attempts are recorded. Authentication is normally rejected after a configurable wait: 10 seconds by default, with independent random jitter.
-
-Connections interrupted by the client during authentication delay can receive a cooldown mark. A marked client that reconnects with the same IP and full SSH identification waits adaptively before receiving simulated authentication success. It then enters an isolated session with randomly delayed replies. **No system commands are executed, and no real shell, SFTP or port forwarding is provided.**
-
-If an IP opens overlapping connections within the concurrency window, the concurrent-IP slow policy takes priority. Connections continue delayed rejection without creating authentication-timeout marks. The default cooldown is one idle hour after the last connection closes.
-
-The optional `banner` mode slowly sends printable pre-identification lines ending in CRLF. The first line also waits. This mode does not complete an SSH handshake.
-
-Slow connections have no fixed lifetime limit. New admissions can evict the longest-held slow connection when capacity is full. Client timeouts and disconnects still end connections; a honeypot cannot override a client's own deadlines.
-
+<a id="section-2"></a>
 <a id="deployment"></a>
 
-## Quick start with Docker Compose
+## 1. Get the Docker image (recommended)
 
-Use the supplied [Compose file](compose.release.yaml) with `ghcr.io/ettijbaqaee/wzxjdssh:2.4.4` and `pull_policy: missing`. For offline deployments, download the image archive from the [v2.4.4 release](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.4), import it in 1Panel, and set `image` to `wzxjdssh:2.4.4` and `pull_policy` to `never`. You can also build the repository's `Dockerfile` in 1Panel; its final stage is the release image. Import the Compose file in 1Panel, set the environment values using [.env.example](.env.example), and deploy it from **Containers → Compose**.
+The **Linux amd64** image needs neither Go nor an external database on the host. Use this pinned reference in 1Panel:
 
-Set at least a long, unique administrator password:
-
-```dotenv
-WZXJDSSH_ADMIN_USERNAME=admin
-WZXJDSSH_ADMIN_PASSWORD=replace-with-your-own-long-password
-WZXJDSSH_PORT=2222
-WZXJDSSH_WEB_PORT=2223
-WZXJDSSH_WEB_BIND=127.0.0.1
-WZXJDSSH_WEB_BASE_PATH=/wzxjdssh/
+```text
+ghcr.io/ettijbaqaee/wzxjdssh:2.5.0
 ```
 
-An empty admin username defaults to `admin`. The password must contain at least 8 characters and must not contain whitespace. The supplied Compose file maps host SSH port `2222` to container port `2222`; set `WZXJDSSH_PORT=22` only after ensuring it will not conflict with the host's real SSH service. Web access is bound to host loopback by default. Use an HTTPS reverse proxy for remote administration.
+`ghcr.io/ettijbaqaee/wzxjdssh:latest` follows new releases. Pin a version for repeatable upgrades. If GHCR is unavailable, use the [offline package](#section-10).
 
-Invalid administrator settings, retention, database size limits, secure-cookie values or IP database switches and numeric options pause SSH and database initialization. When the console can listen, its entry point returns a bilingual page with HTTP 200. The `healthz` endpoint and API return 503 until ready. Use the health endpoint for readiness checks. Bilingual errors are logged at startup and every minute. Fix the Compose environment and recreate the container. Guidance reloads when the same endpoint is ready. For invalid Web enablement, path or listener options, check the logs. Submitting the login form removes whitespace from both fields.
+<a id="section-3"></a>
+<a id="compose"></a>
 
-The server defaults to `SSH-2.0-OpenSSH_10.6p1`. Set `WZXJDSSH_SERVER_VERSION` to another full ASCII `SSH-2.0-...` string if needed. An empty value in the supplied Compose file expands to `SSH-2.0-OpenSSH_10.6p1` and overrides the image's built-in identification. This changes the identification string, not the underlying SSH implementation. No host SSH port detection is performed.
+## 2. Complete Compose file
 
-The Chinese [Compose and upgrade guide](COMPOSE.zh-CN.md) documents every environment setting, host networking, bind mounts and reverse-proxy examples. [Default configuration](configs/wzxjdssh.conf) lists the core policy values.
+Use [compose.release.yaml](compose.release.yaml) or copy the same file below. Supply the administrator password separately in the environment editor.
 
-To change `/get-my-ip`, set `WZXJDSSH_VISITOR_IP_URL=/visitor-ip` in the 1Panel Compose environment editor or `.env` when using the supplied Compose file. In a custom Compose file, set `WZXJDSSH_VISITOR_IP_URL: "/visitor-ip"` under the service's `environment:`. Configure the matching Nginx `location = /visitor-ip`, recreate the application container while keeping its data volumes, and reload Nginx. This setting specifies the browser's endpoint; the application does not create the endpoint itself. Paths start at the website root and are independent of `WZXJDSSH_WEB_BASE_PATH`. See the [matching Compose and Nginx examples](COMPOSE.zh-CN.md#修改来访者-ip-接口路径).
+```yaml
+services:
+  wzxjdssh:
+    image: ghcr.io/ettijbaqaee/wzxjdssh:2.5.0
+    pull_policy: missing
+    container_name: wzxjdssh
+    restart: unless-stopped
+    ports:
+      - "${WZXJDSSH_PORT:-2222}:2222"
+      - "${WZXJDSSH_WEB_BIND:-127.0.0.1}:${WZXJDSSH_WEB_PORT:-2223}:2223"
+    environment:
+      WZXJDSSH_SERVER_VERSION: "${WZXJDSSH_SERVER_VERSION:-SSH-2.0-OpenSSH_10.6p1}"
+      WZXJDSSH_RETENTION_DAYS: "${WZXJDSSH_RETENTION_DAYS:-90}"
+      # 留空或 0：禁用容量清理；1024：主库及 WAL/SHM 的清理阈值 1 GiB。
+      # 清理与压缩可能暂时超过阈值；此参数不是磁盘硬配额。
+      WZXJDSSH_DATABASE_MAX_MB: "${WZXJDSSH_DATABASE_MAX_MB:-0}"
+      WZXJDSSH_MAX_AUTH_TRIES: "${WZXJDSSH_MAX_AUTH_TRIES:-0}"
+      # 接入与慢速策略；时间单位为毫秒。0 只在明确支持的项目中表示不限制。
+      WZXJDSSH_CONNECTIONS_PER_MINUTE: "${WZXJDSSH_CONNECTIONS_PER_MINUTE:-2048}"
+      WZXJDSSH_MAX_CLIENTS: "${WZXJDSSH_MAX_CLIENTS:-4096}"
+      WZXJDSSH_MAX_CLIENTS_PER_IP: "${WZXJDSSH_MAX_CLIENTS_PER_IP:-64}"
+      WZXJDSSH_MAX_PENDING_HANDSHAKES: "${WZXJDSSH_MAX_PENDING_HANDSHAKES:-128}"
+      WZXJDSSH_DELAY_MS: "${WZXJDSSH_DELAY_MS:-10000}"
+      WZXJDSSH_DELAY_JITTER_PERCENT: "${WZXJDSSH_DELAY_JITTER_PERCENT:-10}"
+      WZXJDSSH_COOLDOWN_AUTH_DELAY_MS: "${WZXJDSSH_COOLDOWN_AUTH_DELAY_MS:-10000}"
+      WZXJDSSH_COOLDOWN_AUTH_DELAY_MIN_MS: "${WZXJDSSH_COOLDOWN_AUTH_DELAY_MIN_MS:-3000}"
+      WZXJDSSH_COOLDOWN_AUTH_DELAY_MAX_MS: "${WZXJDSSH_COOLDOWN_AUTH_DELAY_MAX_MS:-15000}"
+      WZXJDSSH_COOLDOWN_AUTH_DELAY_STEP_MS: "${WZXJDSSH_COOLDOWN_AUTH_DELAY_STEP_MS:-1000}"
+      WZXJDSSH_COOLDOWN_AUTH_JITTER_PERCENT: "${WZXJDSSH_COOLDOWN_AUTH_JITTER_PERCENT:-10}"
+      WZXJDSSH_PARALLEL_WINDOW_MS: "${WZXJDSSH_PARALLEL_WINDOW_MS:-60000}"
+      WZXJDSSH_PARALLEL_CONNECTIONS: "${WZXJDSSH_PARALLEL_CONNECTIONS:-2}"
+      WZXJDSSH_PROBE_FAILURE_THRESHOLD: "${WZXJDSSH_PROBE_FAILURE_THRESHOLD:-3}"
+      WZXJDSSH_PROBE_COOLDOWN_MS: "${WZXJDSSH_PROBE_COOLDOWN_MS:-900000}"
+      WZXJDSSH_SINGLE_AUTH_RETRY_THRESHOLD: "${WZXJDSSH_SINGLE_AUTH_RETRY_THRESHOLD:-3}"
+      WZXJDSSH_SINGLE_AUTH_RETRY_WINDOW_MS: "${WZXJDSSH_SINGLE_AUTH_RETRY_WINDOW_MS:-900000}"
+      WZXJDSSH_SINGLE_AUTH_RETRY_COOLDOWN_MS: "${WZXJDSSH_SINGLE_AUTH_RETRY_COOLDOWN_MS:-3600000}"
+      WZXJDSSH_PARALLEL_COOLDOWN_MS: "${WZXJDSSH_PARALLEL_COOLDOWN_MS:-3600000}"
+      # 按单条连接判断；超时仍未提交凭据只释放当前连接，不给 IP 加标签。
+      WZXJDSSH_CREDENTIAL_TIMEOUT_MS: "${WZXJDSSH_CREDENTIAL_TIMEOUT_MS:-20000}"
+      # 三库保存在 records 卷的 ipdb/ 中；首次后台下载，不阻塞 SSH。
+      WZXJDSSH_IPDB_ENABLED: "${WZXJDSSH_IPDB_ENABLED:-true}"
+      WZXJDSSH_IPDB_AUTO_UPDATE: "${WZXJDSSH_IPDB_AUTO_UPDATE:-true}"
+      WZXJDSSH_IPDB_UPDATE_DAYS: "${WZXJDSSH_IPDB_UPDATE_DAYS:-45}"
+      WZXJDSSH_IPDB_CACHE_SIZE: "${WZXJDSSH_IPDB_CACHE_SIZE:-300}"
+      WZXJDSSH_IPDB_CACHE_TTL_SECONDS: "${WZXJDSSH_IPDB_CACHE_TTL_SECONDS:-300}"
+      WZXJDSSH_HANDSHAKE_TIMEOUT_MS: "${WZXJDSSH_HANDSHAKE_TIMEOUT_MS:-20000}"
+      # 仿真连接存活核验；不计入服务端故意延迟，每连接最多一个待回复请求。
+      WZXJDSSH_SSH_KEEPALIVE_INTERVAL_MS: "${WZXJDSSH_SSH_KEEPALIVE_INTERVAL_MS:-60000}"
+      WZXJDSSH_SSH_KEEPALIVE_TIMEOUT_MS: "${WZXJDSSH_SSH_KEEPALIVE_TIMEOUT_MS:-30000}"
+      WZXJDSSH_SSH_KEEPALIVE_COUNT_MAX: "${WZXJDSSH_SSH_KEEPALIVE_COUNT_MAX:-3}"
+      WZXJDSSH_IDLE_TIMEOUT_MS: "${WZXJDSSH_IDLE_TIMEOUT_MS:-120000}"
+      WZXJDSSH_WRITE_TIMEOUT_MS: "${WZXJDSSH_WRITE_TIMEOUT_MS:-5000}"
+      WZXJDSSH_MAX_CONNECTION_TIME_MS: "${WZXJDSSH_MAX_CONNECTION_TIME_MS:-0}"
+      WZXJDSSH_MODE: "${WZXJDSSH_MODE:-ssh}"
+      WZXJDSSH_MAX_LINE_LENGTH: "${WZXJDSSH_MAX_LINE_LENGTH:-32}"
+      WZXJDSSH_LOG_LEVEL: "${WZXJDSSH_LOG_LEVEL:-0}"
+      WZXJDSSH_ADMIN_USERNAME: "${WZXJDSSH_ADMIN_USERNAME:-admin}"
+      WZXJDSSH_ADMIN_PASSWORD: "${WZXJDSSH_ADMIN_PASSWORD:-}"
+      WZXJDSSH_WEB_BASE_PATH: "${WZXJDSSH_WEB_BASE_PATH:-}"
+      WZXJDSSH_WEB_SECURE_COOKIE: "${WZXJDSSH_WEB_SECURE_COOKIE:-false}"
+      # 来访者 IP 双路校验；根路径跟随网页域名，不跟随 Web 路径前缀。
+      WZXJDSSH_VISITOR_IP_URL: "${WZXJDSSH_VISITOR_IP_URL:-/get-my-ip}"
+      # 只填写实际反代的 IP/CIDR；none 表示完全忽略转发头。
+      WZXJDSSH_TRUSTED_PROXIES: "${WZXJDSSH_TRUSTED_PROXIES:-127.0.0.1/32,::1/128}"
+    volumes:
+      - hostkeys:/data
+      - records:/var/lib/wzxjdssh
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    ulimits:
+      nofile:
+        soft: 16384
+        hard: 16384
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
+volumes:
+  hostkeys:
+  records:
+```
+
+<a id="section-4"></a>
 <a id="configuration"></a>
 
-## Ports, configuration and storage
+## 3. Set environment variables
+
+Set `WZXJDSSH_ADMIN_PASSWORD` separately in 1Panel. Choose a unique strong password with at least eight characters and no whitespace. The username defaults to `admin`. Never commit secrets. This example shows only non-sensitive settings:
+
+```dotenv
+WZXJDSSH_PORT=2222
+WZXJDSSH_WEB_BIND=127.0.0.1
+WZXJDSSH_WEB_PORT=2223
+WZXJDSSH_RETENTION_DAYS=90
+WZXJDSSH_DATABASE_MAX_MB=0
+```
+
+See [.env.example](.env.example) and the [Compose reference in Chinese](COMPOSE.zh-CN.md). `0` disables size-based cleanup; `1024` sets a 1 GiB cleanup threshold, not a hard quota.
+
+<details>
+<summary>Show defaults and configuration precedence</summary>
 
 | Item | Default / behavior |
 | --- | --- |
 | SSH port | `2222` inside the container |
 | Web listener | `:2223`; the supplied Compose binds the published port to `127.0.0.1` |
-| Web base path | `/wzxjdssh/` in the supplied Compose |
+| Web base path | `/` by default; `/sshpanel` is an optional example |
 | Visitor IP endpoint | `WZXJDSSH_VISITOR_IP_URL=/get-my-ip`; configurable independently of the web base path |
 | Trusted proxies for sign-in and visitor IPs | `WZXJDSSH_TRUSTED_PROXIES=127.0.0.1/32,::1/128`; set actual proxy IPs/CIDRs or `none` |
 | Authentication / banner delay | `10000` milliseconds; the first banner line also waits |
@@ -274,15 +360,48 @@ To change `/get-my-ip`, set `WZXJDSSH_VISITOR_IP_URL=/visitor-ip` in the 1Panel 
 
 Non-empty policy environment variables override the configuration file. Command-line options override corresponding settings. `-v` enables connection logging; `-vv` enables debug logging. Times are in milliseconds unless the parameter name states otherwise. Settings in the console display the running configuration.
 
-Keep both persistent volumes across upgrades. Bind-mounted directories must be writable by container UID/GID `65532:65532`, unless your Compose explicitly uses another user to initialize them. Only one instance may write to a given SQLite directory. Back up a stopped service's entire records volume, or use the SQLite Backup API for a live backup; copying only the main database may omit WAL data.
+</details>
 
-Version 2.2.0 validates existing database structure and integrity before listening. The records volume also contains `records.sqlite.initialized`. If a previously initialized database is missing, truncated or damaged, startup is refused. Detected file loss, replacement, obvious damage or permanent SQLite read/write errors during operation stop SSH and Web with a nonzero exit status. Existing files are preserved; no empty replacement database is created. Stop the deployment, preserve the affected directory and restore a complete backup. A first-time empty directory is initialized normally. If the entire directory and its initialization marker disappear together, the application cannot distinguish that from a first deployment.
+<a id="section-5"></a>
+<a id="onepanel"></a>
 
-Captured authentication data is sensitive. Restrict access to the console, volumes and backups. A public-key probe records the public key supplied by the client and does not prove possession of its private key.
+## 4. Deploy with 1Panel
 
-`WZXJDSSH_DATABASE_MAX_MB=1024` enables an approximately 1 GiB database limit, including WAL/SHM. Cleanup removes the oldest history first and aims for about 90% of the limit to reduce repeated cleanup. Active connection metadata is retained. Writes and cleanup can briefly exceed the limit. The limit does not cover logs, backups, host keys or IP databases.
+1. For a new deployment, open **Containers → Compose** and paste the YAML. For an existing deployment, [edit the original project](#section-11).
+2. Enter the administrator password. Check that port `2222` does not conflict with real SSH access. Keep both `hostkeys` and `records`.
+3. Wait for a healthy status. The console is at `http://127.0.0.1:2223/` on the host. Configure an [HTTPS reverse proxy](#section-8) for remote access.
+4. Sign in and check the version, build number and storage in Settings. Confirm that the live counters refresh.
 
-## Monitoring and management
+<a id="section-6"></a>
+<a id="statistics"></a>
+
+## 5. Read the dashboard and filter connections
+
+- **Compare periods:** Select 7 days and Previous period to compare equal elapsed intervals. At 14:20 UTC, the earlier interval also ends at 14:20 on its last day. Previous year starts on the corresponding date last year. All-time has no comparison. Custom ranges cover up to 366 inclusive days.
+- **Live vs historical:** Active counters, both live rankings and today's count ignore the date filter. Default refresh intervals are 5 seconds for live data, 15 for totals, 30 for historical rankings and 60 for trends. Longer user intervals take precedence. Manual refresh may reuse valid cached results.
+- **Charts:** One day uses hourly points, 2–93 days use daily points and longer ranges use weeks or groups of weeks. Traffic and delay are cumulative values for connections started during the period. Peak concurrency is reconstructed from retained intervals only.
+- **Find long connections:** Set minimum duration to `60000` ms and sort by longest duration, descending, to show connections lasting at least a minute. Traffic is in bytes. Filters apply before grouping by IP and carry over to details. Local geolocation filters match at most 100,000 addresses.
+
+<details>
+<summary>Languages, appearance and console metrics</summary>
+
+### Web console languages and appearance
+
+The sign-in page and console support Chinese and English. On first visit, the browser's preferred language selects Chinese for `zh` variants and English for other languages. The **English / 中文** button changes the language and remembers the preference in the browser. Switching language reloads the page while preserving the authenticated session.
+
+Navigation, statistics, connection details, settings, warnings, version notices, dates and numbers follow the selected language. Submitted usernames, passwords, public keys and SSH client identifications remain unchanged. Location names and protocol identifiers retain their original database or protocol values.
+
+Light and dark appearance follows the browser until manually changed. Theme changes use a short, gentle color transition without moving page elements. Browsers requesting reduced motion switch immediately.
+
+### Traffic and trend statistics
+
+The header shows the visitor's IPv4/IPv6 address, location, ASN and organization using the local databases. It compares a browser-side IP endpoint (`WZXJDSSH_VISITOR_IP_URL`, default `/get-my-ip`) with the trusted reverse-proxy or socket source. Different results are shown together; an unavailable endpoint falls back to the server-observed address. Configure `WZXJDSSH_TRUSTED_PROXIES` with only actual proxy IPs/CIDRs (default loopback; `none` ignores forwarded headers). The endpoint accepts JSON with an `ip` field or a plain IP address. A cross-origin endpoint needs CORS; no administrator credentials are sent to it. GeoCN downloads from `ljxi/GeoCN` first and falls back to PBH-BTN; City and ASN retain their existing sources.
+
+The overview shows total SSH bytes sent and received by the server across retained history and live connections. A red thick underline marks sent traffic when it is larger; a green underline marks received traffic when it is larger. Equal totals have no colored underline. Deleting history or clearing the database also removes its traffic from the totals.
+
+Hover over the trend chart, tap it on a touchscreen, or use the keyboard to see the UTC date and actual connection and authentication counts. The selected date is retained across refreshes and window resizing.
+
+### Monitoring and management
 
 - Statistics include active connections, delayed IPs, total server-imposed delay, attempted usernames and passwords, authentication methods and client identifications.
 - IP connection records group different source ports under one IP, with newest/oldest pagination and individual connection details.
@@ -292,9 +411,84 @@ Captured authentication data is sensitive. Restrict access to the console, volum
 - Emergency protection closes service TCP connections and pauses new SSH handling for 60 seconds. The web console remains available. It does not modify host firewall rules or require additional capabilities. Closing sockets can cause kernel FIN/RST packets.
 - Clearing the database requires a warning dialog and the current admin password. It closes connections and pauses SSH first, then removes connection history, credentials, statistics and client marks. Settings, host keys and IP databases are kept. This operation cannot be undone.
 
+</details>
+
+<a id="section-7"></a>
+<a id="ports"></a>
+
+## 6. Ports and paths
+
+SSH maps host `2222` to container `2222`. The web console maps host `127.0.0.1:2223` to container `2223`. Loopback is local to the Docker host. The base path defaults to `/`; set `WZXJDSSH_WEB_BASE_PATH=/sshpanel` to use `/sshpanel/`.
+
+<a id="defaults"></a>
+
+<details>
+<summary>Configuration file and SSH identification</summary>
+
+The default SSH identification is `SSH-2.0-OpenSSH_10.6p1`, the version before the [OpenSSH 10.6p2 security fix](https://www.openssh.com/txt/release-10.6p2), without a Debian suffix. Only the advertised identification changes; the underlying implementation remains Go SSH. A non-empty `WZXJDSSH_SERVER_VERSION` overrides the default.
+
+Settings shows the active SSH banner alongside session settings. Confirm the administrator password to change it without restarting. The input fixes the `SSH-2.0-` prefix; enter only the version and optional comment. The complete identification must be printable ASCII and at most 253 bytes. Changes apply to new SSH connections and leave existing connections intact. Web changes are process-local and do not modify Compose or SQLite. Restarting or reloading configuration restores the existing Compose and configuration-file precedence.
+
+The server defaults to `SSH-2.0-OpenSSH_10.6p1`. Set `WZXJDSSH_SERVER_VERSION` to another full ASCII `SSH-2.0-...` string if needed. An empty value in the supplied Compose file expands to `SSH-2.0-OpenSSH_10.6p1` and overrides the image's built-in identification. This changes the identification string, not the underlying SSH implementation. No host SSH port detection is performed.
+
+The Chinese [Compose and upgrade guide](COMPOSE.zh-CN.md) documents every environment setting, host networking, bind mounts and reverse-proxy examples. [Default configuration](configs/wzxjdssh.conf) lists the core policy values.
+
+</details>
+
+<a id="section-8"></a>
+<a id="proxy"></a>
+
+## 7. Nginx and HTTPS
+
+For Nginx on the Docker host, set `WZXJDSSH_WEB_BASE_PATH=/sshpanel` and `WZXJDSSH_WEB_SECURE_COOKIE=true`. Add the following to an existing HTTPS site, keeping the path prefix.
+
+```nginx
+location = /sshpanel {
+    return 308 /sshpanel/;
+}
+location /sshpanel/ {
+    proxy_pass http://127.0.0.1:2223;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_http_version 1.1;
+}
+```
+
+Trust only actual proxy addresses in `WZXJDSSH_TRUSTED_PROXIES`. A containerized proxy must use a reachable upstream, not its own loopback. The visitor endpoint `/get-my-ip` is independent of the base path and must be served separately. See [proxy examples](COMPOSE.zh-CN.md#来访者-ip-与双路校验).
+
+<a id="section-9"></a>
+<a id="operations"></a>
+
+## 8. Data and maintenance
+
+Keep both persistent volumes across upgrades. Bind-mounted directories must be writable by container UID/GID `65532:65532`, unless your Compose explicitly uses another user to initialize them. Only one instance may write to a given SQLite directory. Back up a stopped service's entire records volume, or use the SQLite Backup API for a live backup; copying only the main database may omit WAL data.
+
+Version 2.2.0 validates existing database structure and integrity before listening. The records volume also contains `records.sqlite.initialized`. If a previously initialized database is missing, truncated or damaged, startup is refused. Detected file loss, replacement, obvious damage or permanent SQLite read/write errors during operation stop SSH and Web with a nonzero exit status. Existing files are preserved; no empty replacement database is created. Stop the deployment, preserve the affected directory and restore a complete backup. A first-time empty directory is initialized normally. If the entire directory and its initialization marker disappear together, the application cannot distinguish that from a first deployment.
+
+Captured authentication data is sensitive. Restrict access to the console, volumes and backups. A public-key probe records the public key supplied by the client and does not prove possession of its private key.
+
+`WZXJDSSH_DATABASE_MAX_MB=1024` enables an approximately 1 GiB database limit, including WAL/SHM. Cleanup removes the oldest history first and aims for about 90% of the limit to reduce repeated cleanup. Active connection metadata is retained. Writes and cleanup can briefly exceed the limit. The limit does not cover logs, backups, host keys or IP databases.
+
+<details>
+<summary>How it works and session liveness</summary>
+
+### How it works
+
+In the default `ssh` mode, the server exchanges SSH identification strings, negotiates real key exchange, signs with persistent host keys and establishes an encrypted transport. Password, public-key and keyboard-interactive attempts are recorded. Authentication is normally rejected after a configurable wait: 10 seconds by default, with independent random jitter.
+
+Connections interrupted by the client during authentication delay can receive a cooldown mark. A marked client that reconnects with the same IP and full SSH identification waits adaptively before receiving simulated authentication success. It then enters an isolated session with randomly delayed replies. **No system commands are executed, and no real shell, SFTP or port forwarding is provided.**
+
+If an IP opens overlapping connections within the concurrency window, the concurrent-IP slow policy takes priority. Connections continue delayed rejection without creating authentication-timeout marks. The default cooldown is one idle hour after the last connection closes.
+
+The optional `banner` mode slowly sends printable pre-identification lines ending in CRLF. The first line also waits. This mode does not complete an SSH handshake.
+
+Slow connections have no fixed lifetime limit. New admissions can evict the longest-held slow connection when capacity is full. Client timeouts and disconnects still end connections; a honeypot cannot override a client's own deadlines.
+
 Connections that do not submit credentials are handled individually. By default, a connection that has not submitted a username with a password, public key or interactive answer within 20 seconds is reclaimed without an IP mark. `none` authentication, a handshake alone or requesting an interactive challenge is insufficient. The required SSH negotiation still takes place before classification; socket closure may emit FIN/RST.
 
-## Simulated sessions and liveness
+### Simulated sessions and liveness
 
 Adaptive cooldown authentication starts at 10 seconds, decreases on early departure and increases only after a qualifying session. It stays between 3 and 15 seconds by default and applies random jitter. Learning is held in memory, discarded when the mark expires and reset on restart.
 
@@ -306,7 +500,10 @@ The teal duration in the live-connections ranking is labeled **Total server dela
 
 “Verified simulated time” advances only to the latest valid SSH reply. The subsequent unconfirmed tail is shown separately. Older records are not retroactively estimated. Connection duration, confirmed time and actual server delay measure different things. SSH responsiveness does not establish that a scanner has stopped other work.
 
-## IP geolocation
+</details>
+
+<details>
+<summary>Local IP databases</summary>
 
 Local GeoLite2-City, GeoLite2-ASN and GeoCN data are merged for City, ASN, Chinese administrative divisions, ISP and network-type labels. Lookups use a bounded LRU cache and do not run inside SSH handling. IPv4 and IPv6 are supported.
 
@@ -314,46 +511,61 @@ Missing databases download in the background. Existing databases update every 45
 
 City and ASN data from MaxMind GeoLite2 are distributed through [PBH-BTN/GeoLite.mmdb](https://github.com/PBH-BTN/GeoLite.mmdb/releases). GeoCN downloads directly from [ljxi/GeoCN](https://github.com/ljxi/GeoCN/releases) first and falls back to PBH-BTN raw and Release URLs. See [geodata/README.md](geodata/README.md) and [third-party notices](THIRD-PARTY-NOTICES.txt). The databases live under the records directory, separately from the SQLite size cap and clear-database action. Reserve disk space for both databases and update files.
 
+</details>
+
+<a id="section-10"></a>
+<a id="offline"></a>
+
+## 9. Offline image
+
+Download `wzxjdssh-2.5.0-linux-amd64.tar.gz` and `SHA256SUMS` from [v2.5.0](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.5.0). Check the archive digest and import it in 1Panel. Do not import the source archive. Replace only these two service keys:
+
+```yaml
+image: wzxjdssh:2.5.0
+pull_policy: never
+```
+
+<a id="section-11"></a>
 <a id="upgrades"></a>
 
-## Release notifications and upgrades
+## 10. Updates and backups
+
+1. Save the original Compose settings. Stop the service and back up both `hostkeys` and `records`, preserving ownership and permissions. Copying only the main database while running can miss WAL data.
+2. Pull `ghcr.io/ettijbaqaee/wzxjdssh:2.5.0` in 1Panel. Edit the original project and recreate its service. Keep both volumes and never run two writers against one directory.
+3. Verify health, host keys, history, settings, version **2.5.0** and build **2026122801**. For rollback stop the new service, restore the old image and use the matching backup.
+
+SQLite schema 4 is unchanged from 2.4.x. Update checks only notify you. See [build identity, checksums and API](docs/development-2.5.md) and [earlier upgrade paths](COMPOSE.zh-CN.md#密钥卷与升级).
+
+<details>
+<summary>How the release check works</summary>
 
 After sign-in, the console checks the latest stable GitHub release. A newer version adds a red oval with white **new** text next to the current version. Clicking it opens the [latest GitHub release](https://github.com/EttijBaqaee/wzxjdssh/releases/latest). Settings includes a manual check.
 
 Checks have an 8-second timeout and one request in flight, use ETag and cache successful results for one hour. Automatic retries after failure wait ten minutes; manual checks are limited to one every 30 seconds. Failures preserve the last valid result and display a reason. Draft and prerelease versions are excluded.
 
-To upgrade to **2.4.4**, pull the new image, change the original Compose image tag to `2.4.4`, and recreate the service while keeping its data volumes and project name. No new environment variables are required. The existing host-network, port 22, web port 2223 and reverse-proxy path settings remain compatible.
+</details>
 
-Behind a reverse proxy, list only the actual proxy addresses in `WZXJDSSH_TRUSTED_PROXIES`. Have the public-facing proxy overwrite both `X-Forwarded-For` and `X-Real-IP` with the client address. Set `WZXJDSSH_WEB_SECURE_COOKIE=true` for HTTPS and sign in again after upgrading. Use double quotes around configuration file values containing `#`, for example `ServerVersion "SSH-2.0-Example #7"`.
+<a id="section-12"></a>
+<a id="faq"></a>
 
-Upgrading from 2.3.0 keeps SQLite schema version 4, existing data volumes and SSH settings. Visitor display uses the default endpoint unless `WZXJDSSH_VISITOR_IP_URL` is changed; configure `WZXJDSSH_TRUSTED_PROXIES` for the actual proxy addresses. Upgrading from 2.2.0 also backfills traffic summaries on first startup. The project is licensed under AGPLv3; see [LICENSE](LICENSE).
+## 11. Frequently asked questions
 
-Release assets include the runtime image, runtime source and deployment documentation. See [CHANGELOG.md](CHANGELOG.md) for release changes.
+**Why is the console reachable but not ready?** The configuration error page can return HTTP 200 while the prefixed `healthz` and management API return 503. Check administrator settings, retention and size limits. Fix the settings and recreate the service.
 
-Version 2.2.0 upgrades the SQLite schema to version 4 and maintains transactional summaries for statistics and rankings. Stop the Compose deployment and back up the records volume before upgrading. Allow extra disk space for migration and WAL files. To roll back, restore both the earlier image and its database backup; earlier binaries cannot open the upgraded schema. Existing Compose parameters remain valid.
+**Why is the year-over-year percentage missing?** The default 90-day retention usually cannot cover the previous year. Longer retention cannot recover deleted records.
 
+**Why is there an update for the same version?** A later build may retain the version number. `pull_policy: missing` reuses a cached image. Pull again or import the replacement archive, recreate the service and check the build number.
+
+<a id="section-13"></a>
 <a id="license"></a>
 
-## License
+## License and sources
 
 Copyright (c) 2026 EttijBaqaee.
 
 This project is licensed under the [GNU AGPLv3](LICENSE), version 3 only (`AGPL-3.0-only`). Third-party dependencies retain their own licenses; see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
-<a id="disclaimer"></a>
-
-## Disclaimer
-
-This project is intended for SSH honeypot deployment, security research and connection observation. Operators should use it only on systems and networks they own or are expressly authorized to operate, and must ensure that deployment, data collection and subsequent processing comply with applicable law and relevant agreements. The project grants no additional authorization to access other systems, use captured credentials or process other people's data.
-
-The project is provided "as is." To the extent permitted by applicable law, the authors and contributors provide no express or implied warranties, including merchantability, fitness for a particular purpose or non-infringement. They do not guarantee defect-free software, protection against every attack or any particular delay effect. A honeypot does not replace system updates, access controls or other security measures.
-
-Operators must assess and accept the risks of configuration, operation and maintenance, including resource exhaustion, service interruption, data loss, exposure of authentication information and effects on other services. To the maximum extent permitted by applicable law, the authors and contributors are not liable for losses arising from using, modifying, distributing or being unable to use the project. This does not exclude or limit liability that cannot lawfully be excluded or limited.
-
-Third-party code, data and services remain subject to their original licenses and terms. This project does not guarantee their availability, accuracy or security. Modified versions, derivative projects and third-party services are the responsibility of their providers and must not be represented as endorsed or warranted by the original authors.
-
-Use, modification, distribution and network provision of modified versions must comply with the applicable requirements of the [GNU AGPLv3](LICENSE), including preserving relevant notices, providing Corresponding Source and, where applicable, offering remote interacting users access to the modified version's Corresponding Source. This statement adds no restrictions beyond the license and does not reduce the rights it grants. The license and applicable law govern licensing, warranty and liability.
-
+<a id="section-14"></a>
 <a id="privacy"></a>
 
 ## Privacy notice
@@ -369,3 +581,18 @@ The current version makes the following outbound requests:
 - **Visitor IP lookup:** the management page requests the operator-configured endpoint from the browser, defaulting to the same-origin `/get-my-ip` path. Cross-origin endpoints receive no administrator session cookie from this project. The endpoint can observe the browser's public egress IP and ordinary HTTP request information.
 
 Recipients of these requests can still observe the requester's public egress IP, request time and necessary request metadata. Custom endpoints, reverse proxies, hosting platforms and other third-party services apply their own logging and privacy rules. The management page uses a session cookie for sign-in and browser-local storage for preferences such as language and theme, not cross-site tracking. This notice describes the default behavior of the current repository code; modified versions and third-party deployments may differ.
+
+<a id="section-15"></a>
+<a id="disclaimer"></a>
+
+## Disclaimer
+
+This project is intended for SSH honeypot deployment, security research and connection observation. Operators should use it only on systems and networks they own or are expressly authorized to operate, and must ensure that deployment, data collection and subsequent processing comply with applicable law and relevant agreements. The project grants no additional authorization to access other systems, use captured credentials or process other people's data.
+
+The project is provided "as is." To the extent permitted by applicable law, the authors and contributors provide no express or implied warranties, including merchantability, fitness for a particular purpose or non-infringement. They do not guarantee defect-free software, protection against every attack or any particular delay effect. A honeypot does not replace system updates, access controls or other security measures.
+
+Operators must assess and accept the risks of configuration, operation and maintenance, including resource exhaustion, service interruption, data loss, exposure of authentication information and effects on other services. To the maximum extent permitted by applicable law, the authors and contributors are not liable for losses arising from using, modifying, distributing or being unable to use the project. This does not exclude or limit liability that cannot lawfully be excluded or limited.
+
+Third-party code, data and services remain subject to their original licenses and terms. This project does not guarantee their availability, accuracy or security. Modified versions, derivative projects and third-party services are the responsibility of their providers and must not be represented as endorsed or warranted by the original authors.
+
+Use, modification, distribution and network provision of modified versions must comply with the applicable requirements of the [GNU AGPLv3](LICENSE), including preserving relevant notices, providing Corresponding Source and, where applicable, offering remote interacting users access to the modified version's Corresponding Source. This statement adds no restrictions beyond the license and does not reduce the rights it grants. The license and applicable law govern licensing, warranty and liability.

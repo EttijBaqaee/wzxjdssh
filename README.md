@@ -1,34 +1,39 @@
-# wzxjdssh
+# <img src="web/apple-touch-icon.png" alt="" width="32" height="32" align="absmiddle" /> 我这系假的 SSH · wzxjdssh · 2.5.0
 
-<a href="docs/images/logo-white.png"><img src="docs/images/brand-white.png" alt="wzxjdssh · SSH Tarpit 白底标志" width="480"></a>
+[![简体中文](https://img.shields.io/badge/简体中文-当前页面-blue)](README.md) [![English](https://img.shields.io/badge/English-Readme-lightgrey)](README.en.md)
 
-[![中文](https://img.shields.io/badge/Language-中文-087f79)](README.md) [![English](https://img.shields.io/badge/Language-English-087f79)](README.en.md)
+**wzxjdssh** 是一款可自部署的 SSH 蜜罐，名称取自“我这系假的SSH”的拼音首字母。它在独立端口接收 SSH 连接，让你在浏览器中查看连接持续了多久、来源如何变化，以及哪些时段最繁忙。它不会执行系统命令，也不提供真实 Shell、SFTP 或端口转发。
 
-以 Docker 部署的 SSH 诱捕服务，支持真实 SSHv2 握手、延迟拒绝认证，以及可选的慢速横幅模式。
-
-默认完成版本交换、密钥交换、服务器签名和加密传输，再让认证请求等待后失败。认证延迟期间由对端主动断开的来源会被标记 1 小时；同一 IP 和客户端标识在冷却期间重连时，提交认证后先进行自适应随机等待，再收到成功消息，随后进入响应随机迟滞的隔离会话，模拟网络时快时慢和偶发停顿。不执行系统命令，也不提供真实 Shell、SFTP 或端口转发。
-
-当前版本：[**2.4.4**](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.4.4)
-
-镜像：`ghcr.io/ettijbaqaee/wzxjdssh:2.4.4`（Linux amd64），同时提供 `latest` 标签。
-
-默认 SSH 标识为 `SSH-2.0-OpenSSH_10.6p1`，对应 [OpenSSH 10.6p2 安全修复](https://www.openssh.com/txt/release-10.6p2)前的版本，不带 Debian 后缀；仅改变对外标识，底层仍使用 Go SSH 实现。非空 `WZXJDSSH_SERVER_VERSION` 可覆盖默认标识。
-
-管理设置在同一面板中显示当前 SSH 横幅，支持输入管理员密码后即时修改。输入框固定 `SSH-2.0-` 前缀，只填写后面的版本和备注；完整标识最多 253 字节，仅允许可打印 ASCII。修改立即用于新 SSH 连接，已建立连接不受影响。网页修改只在当前进程生效，不写入 SQLite 或修改编排；重启或重新加载配置后，仍按现有编排和配置文件的优先级读取。
+- **SSH 陷阱与隔离会话**：认证延迟、慢速横幅、持久主机密钥和独立仿真会话。
+- **持久记录与管理控制台**：SQLite 历史、IP 归属、八张榜单、趋势图和中英文管理页面。
+- **全局统计时段**：支持全部、今天、昨天、近 7/30/90 天、自定义范围，以及同比和环比。
+- **记录搜索与排序**：组合日期、状态、认证、地区、ASN、原因、时长和流量条件，按八个指标排序。
+- **独立刷新与构建识别**：实时数据不等待历史统计；版本提示区分新版本和同版本新构建。
+- **Docker 和 1Panel 部署**：提供 Linux amd64 正式镜像、完整编排和离线镜像包。
 
 **快速导航**
 
-- **了解项目**：[管理页面演示](#preview) · [更新说明](#release-2-4-4) · [完整更新日志](CHANGELOG.md)
-- **部署与维护**：[Docker / 1Panel](#deployment) · [编排参数](#configuration) · [数据与运维](#operations)
-- **项目条款**：[开源许可](#license) · [隐私说明](#privacy) · [免责声明](#disclaimer)
+- **了解项目**：[界面预览](#section-1) · [更新说明](#release-2-5-0) · [完整更新日志](CHANGELOG.md)
+- **部署**：[Docker 镜像](#section-2) · [1Panel](#section-5) · [离线镜像](#section-10)
+- **配置**：[完整编排](#section-3) · [环境变量](#section-4) · [端口与路径](#section-7) · [Nginx 反代](#section-8)
+- **使用与维护**：[统计与筛选](#section-6) · [数据与运维](#section-9) · [升级与备份](#section-11) · [常见问题](#section-12)
+- **项目条款**：[开源许可](#section-13) · [隐私说明](#section-14) · [免责声明](#section-15)
 
-<a id="preview"></a>
+<a id="release-2-5-0"></a>
 
-## 管理页面演示
+## 2.5.0 更新说明
 
-[![v2.4.4 管理页面：实时指标、累计统计、趋势和独立榜单](docs/images/admin-console-2.4.4.png)](docs/images/admin-console-2.4.4.png)
+2026-12-28 · [GitHub Release 与下载](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.5.0)
 
-v2.4.4 统计概览，图中全部为示例数据。点击可查看原图。
+- **统计范围与比较**：按 UTC 查看全部、今天、昨天、近 7/30/90 天或自定义日期；可对比等长上期或去年同期，闰日对齐到去年 2 月末。支持连接、认证、独立 IP、拖延、流量及并发峰值趋势。
+- **实时与历史分区**：实时卡片和两张实时榜独立于历史查询。总量、历史榜和趋势分别刷新，同一时段的重复查询共享缓存；写入、过期清理、容量回收和清库后缓存失效。慢查询或统计错误不阻塞实时数据。
+- **高级记录筛选**：按时间、在线状态、认证方式、国家/地区/省份、ASN、关闭原因、连接时长、拖延和收发字节过滤；按八个指标排序，支持 25/50/100 条分页，详情继承条件。
+- **构建与更新提示**：设置页显示正式版本的递增构建号、提交和时间。更新检查可发现 2.5.0 的同版本新构建；自编译与缺失信息会分别标明，不按更新时间猜测版本。
+- **兼容与升级**：沿用原编排项目名、两个卷和管理员配置；SQLite 仍为结构版本 4。没有新增容器权限或运行环境变量。从 2.4.x 升级无需数据库迁移。
+- **数据口径**：持续时间和流量归属到连接开始日期，认证按事件时间统计。留存数据未覆盖对比起始日时不显示百分比。连接记录与认证尝试包含敏感内容，请限制管理页访问并遮挡截图。
+
+<details>
+<summary>历史版本更新说明（2.0.0–2.4.4）</summary>
 
 <a id="release-2-4-4"></a>
 
@@ -36,15 +41,9 @@ v2.4.4 统计概览，图中全部为示例数据。点击可查看原图。
 
 2026-12-26 首发 · 2026-12-28 同版本重新发布
 
-- **已安装首发版？** 版本号仍为 `2.4.4`。请在 1Panel 手动重新拉取同名镜像，再重建原编排的容器。默认的 `pull_policy: missing` 会复用本地旧镜像。离线安装请重新下载并导入镜像包。
-- **指标** 宽屏按六列排列 12 项指标，手机默认显示四项当前指标。点击“全部指标”或“精简指标”切换。点击带虚线的时长查看精确值。浏览器按管理路径记住指标模式和两张时长卡片的选择；禁用本地存储时仅当前页面有效。
-- **榜单** 八张榜单均直接显示，桌面最多四列。每排参考最短内容等高排列，并按屏幕大小设置高度下限。标题和说明固定在各自窗口顶部，长榜单在窗口内独立滚动，短榜单不显示多余的滚动条。
-- **敏感信息** 认证尝试榜单不再折叠，登录后可见尝试用户名和密码。共享屏幕或截图前请遮挡敏感内容，使用完毕后退出登录。
-- **刷新** 保留阅读位置。趋势图更新数据时保留选中日期和键盘焦点；“单 IP · 最长连接时长”与累计实际拖延分别显示。
-- **升级** 不改变 SSH 行为、统计口径、数据库结构或编排参数。从 2.4.3 升级无需迁移。
-
-<details>
-<summary>历史版本更新说明（2.0.0–2.4.3）</summary>
+- **界面**：宽屏六列指标和八张独立滚动榜单；移动端紧凑显示。趋势图刷新时保留选中日期和键盘焦点。
+- **敏感信息**：认证榜显示尝试的用户名与密码。分享屏幕或截屏前遮挡内容，使用完毕后退出登录。
+- **兼容性**：不改变 SSH 行为、统计口径、数据库结构或编排参数。
 
 <a id="release-2-4-3"></a>
 
@@ -191,79 +190,156 @@ v2.4.4 统计概览，图中全部为示例数据。点击可查看原图。
 
 </details>
 
-## 后台语言与主题
+---
 
-登录页和后台支持中文、英文。首次根据浏览器首选语言自动选择：中文语言使用中文，其余使用英文；点击 **English / 中文** 可手动切换并记住偏好。切换语言会刷新页面，已登录会话继续保留。
+<a id="section-1"></a>
+<a id="preview"></a>
 
-导航、统计、连接详情、管理设置、警告、版本提示、日期和数字随语言显示；用户名、密码、公钥和客户端标识等原始记录不翻译，地名及协议标识保留数据源原值。明暗模式默认跟随浏览器，手动切换采用柔和颜色渐变，不移动布局；开启“减少动态效果”时即时切换。
+## 界面预览
 
-## 工作原理
+<p align="center">
+  <img src="docs/images/admin-console-2.5.0.png" alt="统计概览：近 7 天环比、趋势图与八张榜单" width="100%" />
+  <img src="docs/images/records-2.5.0.png" alt="连接记录：高级筛选与按 IP 汇总" width="100%" />
+</p>
 
-默认 `Mode ssh`：
+2.5.0 统计概览和连接记录。截图使用模拟数据，`new` 为更新提示演示。分享真实页面前请遮挡地址和认证内容。
 
-1. 接收 TCP 连接并发送 SSH 服务端版本标识。
-2. 使用持久化主机密钥完成真实 SSHv2 密钥交换和加密传输。
-3. 接受密码、公钥探测或 keyboard-interactive 认证流程，按 `Delay` 等待后拒绝认证。
-4. 慢速阶段不限总持续时间；新连接到达且容量已满时，按需回收保持最久的慢速连接。
-
-默认每次认证延迟以 **10 秒**为基准并叠加随机扰动，单连接**不限制认证次数**，慢速阶段不限总持续时间。客户端自己的超时或主动断开也会结束连接。
-
-同一 IP 在 60 秒内出现至少两条重叠连接时，所有在线连接优先使用慢速策略，后续认证继续延迟拒绝。该 IP 的旧冷却标记会被清除，这组连接断开时不会再写入认证超时标记。并发策略优先于单客户端冷却；已经进入仿真会话的连接改为基准间隔叠加随机扰动的响应，仍不执行任何命令。
-
-可选 `Mode banner` 在版本交换前持续、缓慢地发送随机可打印字符和 CRLF；首行同样等待 `Delay`。这种模式不完成真实 SSH 握手。
-
-慢速横幅、SSH 延迟认证和仿真网络会话均不限总持续时间，不再因为连接超过 1 小时而退出。即使旧配置中仍有 `MaxConnectionTime 3600000`，慢速阶段也会取消该计时器。只有新的合格连接到达，且总连接数或该 IP 的并发数已满时，才按需回收保持最久的慢速连接；单 IP 满载只回收同 IP 的连接，回收后才接纳新连接。没有新连接时，达到上限本身不会清退。容量回收记录为“容量回收”，不会产生认证超时冷却标记。
-
-客户端主动退出、网络错误、服务停止、未完成握手的超时，以及认证阶段客户端真正空闲，仍可能结束连接；服务端主动拖延不计入客户端空闲时间。自定义的非零认证次数限制也会继续生效，默认不限制次数。
-
-## 功能
-
-- 支持密码、公钥探测、keyboard-interactive；正常连接延迟拒绝，冷却标记匹配的重连仿真登录后持续表现为网络迟滞。
-- 保存 Ed25519、ECDSA P-256、RSA 3072 主机密钥，保留数据卷即可在重建后沿用。
-- 通过编排环境参数修改宿主机入口端口和 SSH 版本标识。
-- 支持总连接数、每 IP 并发、每 IP 速率、握手并发及多种超时限制。
-- 严格配置校验；配置重载失败保留旧监听和旧配置。
-- 内置 SQLite，记录连接状态、来源、时间、时长、客户端标识和认证尝试，默认保留 90 天。
-- 记录用户名、密码、keyboard-interactive 回答，以及客户端提交的公钥正文和 SHA256 指纹；SSH 不传输客户端私钥，公钥探测也不证明持有对应私钥。
-- 内置中英文 Web UI：统计概览、最近 30 天趋势、来源/用户名/认证方式排行、连接筛选和详情。
-- 页头显示来访者 IPv4/IPv6、归属地、ASN 与组织；浏览器访问者接口与可信反代或直接连接来源交叉比较，两路不一致时并列显示。接口地址和可信代理可在编排中设置，见[编排文档](COMPOSE.zh-CN.md#来访者-ip-与双路校验)。
-- 统计概览显示总发送 / 总接收，合计当前保留历史与在线连接的服务端 SSH 流量；发送较多时显示红色粗下划线，接收较多时显示绿色粗下划线，相等时不显示彩色下划线。
-- 趋势图支持鼠标悬停、触屏点击及键盘选择，展示 UTC 日期、实际连接数与认证次数；刷新和调整窗口后保留已选日期。
-- 密码 TOP 10、单 IP 最长连接持续时间 TOP 10；最长连接持续时间与累计实际拖延分别显示。
-- 连接记录按 IP 汇总，展开后保留每次连接、来源端口与认证详情；主表和展开表均支持最新一页、最旧一页。
-- 可选数据库容量上限；超过后按最旧连接清理认证记录并回收 SQLite 文件空间，留空或 0 时不启用容量清理。
-- Web UI 管理员密码通过编排设置，支持路径前缀及 HTTP/HTTPS 反代。
-- 明暗主题默认跟随浏览器。自动更新间隔按管理路径保存在浏览器中，默认 10 秒，兼容旧版的关闭偏好。隐藏标签页和离线时暂停概览及列表刷新。
-- 手机连接记录采用卡片布局；管理设置展示当前生效的拖延策略，可保存闲置退出时间（默认 60 分钟，范围 1–1440 分钟）。
-- 总览显示拖延中 IP 数（去重）和连接数，提供在线连接拖延时长、单 IP 实时并发 TOP 10。拖延时长累计服务端实际延迟等待，排除握手和客户端等待时间；连接断开后移出实时榜单。
-- 支持 JSON 统计、日志级别和优雅退出；认证内容保存在数据库中，不写入标准输出日志。
-- 正式镜像基于 scratch，以非 root 用户运行，内置健康检查。
-
+<a id="section-2"></a>
 <a id="deployment"></a>
 
-## Docker 部署
+## 1. 获取 Docker 镜像（推荐）
 
-配套文件：[compose.release.yaml](compose.release.yaml)、[环境参数示例](.env.example)、[完整编排文档](COMPOSE.zh-CN.md)。
+正式镜像适用于 **Linux amd64**，无需在宿主机安装 Go 或外部数据库。在 1Panel 的镜像管理中填写以下地址，建议固定版本。
 
-1. 使用 GitHub Container Registry 镜像 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.4`，无需自行构建。
-2. 在“容器 → 编排”创建编排，粘贴 `compose.release.yaml`；缺少镜像时会自动拉取。
-3. 在编排环境参数区设置至少 8 个字符且不含空白字符的 `WZXJDSSH_ADMIN_PASSWORD`，其他参数可使用默认值。
-4. 启动后确认容器健康状态。从指定端口连接时，应能完成 SSH 握手，认证随后被延迟拒绝。
+```text
+ghcr.io/ettijbaqaee/wzxjdssh:2.5.0
+```
 
-管理员、保留天数、容量阈值、安全 Cookie 或 IP 库开关和数值参数错误时，进程保持运行，暂停 SSH 和数据库初始化。Web 已启用且监听正常时，原管理入口显示双语提示（HTTP 200），`healthz` 和管理 API 仍返回 503。请用健康检查判断就绪状态。启动时及此后每分钟输出一次双语错误日志。修正编排参数并重新创建容器，原地址就绪后页面自动刷新。Web 开关、路径或监听参数无效时请检查日志。登录提交时会移除用户名与密码中的所有空白字符。
+也提供 `ghcr.io/ettijbaqaee/wzxjdssh:latest`。固定版本便于核对与回退。无法访问 GHCR 时请用[离线镜像](#section-10)。
 
-编排使用 `pull_policy: missing`，固定到 `2.4.4` 版本。离线部署可从 GitHub Release 下载镜像归档并在 1Panel 导入，随后将编排中的 `image` 改为 `wzxjdssh:2.4.4`、`pull_policy` 改为 `never`。也可在 1Panel 构建本仓库的 `Dockerfile`，最终阶段为正式镜像。
+<a id="section-3"></a>
+<a id="compose"></a>
 
+## 2. 完整编排文件
+
+可直接使用 [compose.release.yaml](compose.release.yaml)。下面与发布附件一致，管理员密码单独在环境参数区设置。
+
+```yaml
+services:
+  wzxjdssh:
+    image: ghcr.io/ettijbaqaee/wzxjdssh:2.5.0
+    pull_policy: missing
+    container_name: wzxjdssh
+    restart: unless-stopped
+    ports:
+      - "${WZXJDSSH_PORT:-2222}:2222"
+      - "${WZXJDSSH_WEB_BIND:-127.0.0.1}:${WZXJDSSH_WEB_PORT:-2223}:2223"
+    environment:
+      WZXJDSSH_SERVER_VERSION: "${WZXJDSSH_SERVER_VERSION:-SSH-2.0-OpenSSH_10.6p1}"
+      WZXJDSSH_RETENTION_DAYS: "${WZXJDSSH_RETENTION_DAYS:-90}"
+      # 留空或 0：禁用容量清理；1024：主库及 WAL/SHM 的清理阈值 1 GiB。
+      # 清理与压缩可能暂时超过阈值；此参数不是磁盘硬配额。
+      WZXJDSSH_DATABASE_MAX_MB: "${WZXJDSSH_DATABASE_MAX_MB:-0}"
+      WZXJDSSH_MAX_AUTH_TRIES: "${WZXJDSSH_MAX_AUTH_TRIES:-0}"
+      # 接入与慢速策略；时间单位为毫秒。0 只在明确支持的项目中表示不限制。
+      WZXJDSSH_CONNECTIONS_PER_MINUTE: "${WZXJDSSH_CONNECTIONS_PER_MINUTE:-2048}"
+      WZXJDSSH_MAX_CLIENTS: "${WZXJDSSH_MAX_CLIENTS:-4096}"
+      WZXJDSSH_MAX_CLIENTS_PER_IP: "${WZXJDSSH_MAX_CLIENTS_PER_IP:-64}"
+      WZXJDSSH_MAX_PENDING_HANDSHAKES: "${WZXJDSSH_MAX_PENDING_HANDSHAKES:-128}"
+      WZXJDSSH_DELAY_MS: "${WZXJDSSH_DELAY_MS:-10000}"
+      WZXJDSSH_DELAY_JITTER_PERCENT: "${WZXJDSSH_DELAY_JITTER_PERCENT:-10}"
+      WZXJDSSH_COOLDOWN_AUTH_DELAY_MS: "${WZXJDSSH_COOLDOWN_AUTH_DELAY_MS:-10000}"
+      WZXJDSSH_COOLDOWN_AUTH_DELAY_MIN_MS: "${WZXJDSSH_COOLDOWN_AUTH_DELAY_MIN_MS:-3000}"
+      WZXJDSSH_COOLDOWN_AUTH_DELAY_MAX_MS: "${WZXJDSSH_COOLDOWN_AUTH_DELAY_MAX_MS:-15000}"
+      WZXJDSSH_COOLDOWN_AUTH_DELAY_STEP_MS: "${WZXJDSSH_COOLDOWN_AUTH_DELAY_STEP_MS:-1000}"
+      WZXJDSSH_COOLDOWN_AUTH_JITTER_PERCENT: "${WZXJDSSH_COOLDOWN_AUTH_JITTER_PERCENT:-10}"
+      WZXJDSSH_PARALLEL_WINDOW_MS: "${WZXJDSSH_PARALLEL_WINDOW_MS:-60000}"
+      WZXJDSSH_PARALLEL_CONNECTIONS: "${WZXJDSSH_PARALLEL_CONNECTIONS:-2}"
+      WZXJDSSH_PROBE_FAILURE_THRESHOLD: "${WZXJDSSH_PROBE_FAILURE_THRESHOLD:-3}"
+      WZXJDSSH_PROBE_COOLDOWN_MS: "${WZXJDSSH_PROBE_COOLDOWN_MS:-900000}"
+      WZXJDSSH_SINGLE_AUTH_RETRY_THRESHOLD: "${WZXJDSSH_SINGLE_AUTH_RETRY_THRESHOLD:-3}"
+      WZXJDSSH_SINGLE_AUTH_RETRY_WINDOW_MS: "${WZXJDSSH_SINGLE_AUTH_RETRY_WINDOW_MS:-900000}"
+      WZXJDSSH_SINGLE_AUTH_RETRY_COOLDOWN_MS: "${WZXJDSSH_SINGLE_AUTH_RETRY_COOLDOWN_MS:-3600000}"
+      WZXJDSSH_PARALLEL_COOLDOWN_MS: "${WZXJDSSH_PARALLEL_COOLDOWN_MS:-3600000}"
+      # 按单条连接判断；超时仍未提交凭据只释放当前连接，不给 IP 加标签。
+      WZXJDSSH_CREDENTIAL_TIMEOUT_MS: "${WZXJDSSH_CREDENTIAL_TIMEOUT_MS:-20000}"
+      # 三库保存在 records 卷的 ipdb/ 中；首次后台下载，不阻塞 SSH。
+      WZXJDSSH_IPDB_ENABLED: "${WZXJDSSH_IPDB_ENABLED:-true}"
+      WZXJDSSH_IPDB_AUTO_UPDATE: "${WZXJDSSH_IPDB_AUTO_UPDATE:-true}"
+      WZXJDSSH_IPDB_UPDATE_DAYS: "${WZXJDSSH_IPDB_UPDATE_DAYS:-45}"
+      WZXJDSSH_IPDB_CACHE_SIZE: "${WZXJDSSH_IPDB_CACHE_SIZE:-300}"
+      WZXJDSSH_IPDB_CACHE_TTL_SECONDS: "${WZXJDSSH_IPDB_CACHE_TTL_SECONDS:-300}"
+      WZXJDSSH_HANDSHAKE_TIMEOUT_MS: "${WZXJDSSH_HANDSHAKE_TIMEOUT_MS:-20000}"
+      # 仿真连接存活核验；不计入服务端故意延迟，每连接最多一个待回复请求。
+      WZXJDSSH_SSH_KEEPALIVE_INTERVAL_MS: "${WZXJDSSH_SSH_KEEPALIVE_INTERVAL_MS:-60000}"
+      WZXJDSSH_SSH_KEEPALIVE_TIMEOUT_MS: "${WZXJDSSH_SSH_KEEPALIVE_TIMEOUT_MS:-30000}"
+      WZXJDSSH_SSH_KEEPALIVE_COUNT_MAX: "${WZXJDSSH_SSH_KEEPALIVE_COUNT_MAX:-3}"
+      WZXJDSSH_IDLE_TIMEOUT_MS: "${WZXJDSSH_IDLE_TIMEOUT_MS:-120000}"
+      WZXJDSSH_WRITE_TIMEOUT_MS: "${WZXJDSSH_WRITE_TIMEOUT_MS:-5000}"
+      WZXJDSSH_MAX_CONNECTION_TIME_MS: "${WZXJDSSH_MAX_CONNECTION_TIME_MS:-0}"
+      WZXJDSSH_MODE: "${WZXJDSSH_MODE:-ssh}"
+      WZXJDSSH_MAX_LINE_LENGTH: "${WZXJDSSH_MAX_LINE_LENGTH:-32}"
+      WZXJDSSH_LOG_LEVEL: "${WZXJDSSH_LOG_LEVEL:-0}"
+      WZXJDSSH_ADMIN_USERNAME: "${WZXJDSSH_ADMIN_USERNAME:-admin}"
+      WZXJDSSH_ADMIN_PASSWORD: "${WZXJDSSH_ADMIN_PASSWORD:-}"
+      WZXJDSSH_WEB_BASE_PATH: "${WZXJDSSH_WEB_BASE_PATH:-}"
+      WZXJDSSH_WEB_SECURE_COOKIE: "${WZXJDSSH_WEB_SECURE_COOKIE:-false}"
+      # 来访者 IP 双路校验；根路径跟随网页域名，不跟随 Web 路径前缀。
+      WZXJDSSH_VISITOR_IP_URL: "${WZXJDSSH_VISITOR_IP_URL:-/get-my-ip}"
+      # 只填写实际反代的 IP/CIDR；none 表示完全忽略转发头。
+      WZXJDSSH_TRUSTED_PROXIES: "${WZXJDSSH_TRUSTED_PROXIES:-127.0.0.1/32,::1/128}"
+    volumes:
+      - hostkeys:/data
+      - records:/var/lib/wzxjdssh
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    ulimits:
+      nofile:
+        soft: 16384
+        hard: 16384
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  hostkeys:
+  records:
+```
+
+<a id="section-4"></a>
 <a id="configuration"></a>
 
-### 常用编排参数
+## 3. 环境变量怎么写
+
+首次部署至少填写 `WZXJDSSH_ADMIN_PASSWORD`，使用不少于 8 个字符且不含空白的唯一强密码。用户名默认 `admin`。下例只展示非敏感项，密码请在面板内另填，勿提交到仓库。
+
+```dotenv
+WZXJDSSH_PORT=2222
+WZXJDSSH_WEB_BIND=127.0.0.1
+WZXJDSSH_WEB_PORT=2223
+WZXJDSSH_RETENTION_DAYS=90
+WZXJDSSH_DATABASE_MAX_MB=0
+```
+
+完整示例：[.env.example](.env.example) · [编排与参数说明](COMPOSE.zh-CN.md)。容量设为 `0` 只按天数清理；设为 `1024` 表示数据库清理阈值为 1 GiB，不是硬配额。
+
+<details>
+<summary>展开常用参数、默认值和配置优先级</summary>
 
 | 参数 | 默认值 | 作用 |
 | --- | --- | --- |
 | `WZXJDSSH_PORT` | `2222` | 宿主机入口端口；容器内部仍监听 2222 |
 | `WZXJDSSH_SERVER_VERSION` | `SSH-2.0-OpenSSH_10.6p1` | 对外发送的 SSH 版本标识，配套编排在未设置或留空时使用此值 |
 | `WZXJDSSH_WEB_PORT` | `2223` | Web UI 宿主机端口 |
-| `WZXJDSSH_WEB_BIND` | `127.0.0.1` | Web 绑定地址；直接远程访问可设 `0.0.0.0` |
+| `WZXJDSSH_WEB_BIND` | `127.0.0.1` | Web 绑定地址；远程管理建议通过 HTTPS 反代 |
 | `WZXJDSSH_ADMIN_USERNAME` | `admin` | 管理员用户名，不允许空白字符；未填写或留空时使用 admin |
 | `WZXJDSSH_ADMIN_PASSWORD` | 必填 | 管理员密码，至少 8 个字符且不含空白字符 |
 | `WZXJDSSH_WEB_BASE_PATH` | 空，使用 `/` | 路径前缀，例如 `/sshpanel` |
@@ -295,37 +371,79 @@ v2.4.4 统计概览，图中全部为示例数据。点击可查看原图。
 | `WZXJDSSH_MAX_LINE_LENGTH` | `32` | banner 模式行长，3–255 字节，含 CRLF |
 | `WZXJDSSH_LOG_LEVEL` | `0` | 0 重要事件，1 连接日志，2 调试 |
 
-例如，发布到宿主机 22，并自定义版本标识：
+</details>
 
-```dotenv
-WZXJDSSH_PORT=22
-WZXJDSSH_SERVER_VERSION=SSH-2.0-OpenSSH_9.9
-WZXJDSSH_ADMIN_PASSWORD=replace-with-your-own-long-password
-```
+<a id="section-5"></a>
+<a id="onepanel"></a>
 
-仅修改端口、使用配套编排的默认标识：
+## 4. 在 1Panel 中部署
 
-```dotenv
-WZXJDSSH_PORT=22
-WZXJDSSH_SERVER_VERSION=
-WZXJDSSH_ADMIN_PASSWORD=replace-with-your-own-long-password
-```
+1. 新建服务时，在 **容器 → 编排** 中创建项目，粘贴上方 YAML。已有部署请直接[修改原项目](#section-11)。
+2. 填写管理员密码，确认 `2222` 未占用，不要覆盖真实远程管理端口。保留 `hostkeys`、`records` 两个卷。
+3. 创建后等待健康检查通过。宿主机上的默认管理地址是 `http://127.0.0.1:2223/`；远程访问请先配置 [HTTPS 反代](#section-8)。
+4. 登录后在“管理设置”核对版本、构建号和存储状态，在“统计概览”确认实时指标正常更新。
 
-标识必须是完整的 `SSH-2.0-...` 字符串，可以带发行版注释；不接受换行、控制字符或非 ASCII 字符。这里只改变版本标识，不改变底层 SSH 实现。
+<a id="section-6"></a>
+<a id="statistics"></a>
 
-策略参数可直接写在服务 `environment:`，或在 1Panel 编排环境参数区设置，由配套 YAML 传入容器。修改后重建容器，并在管理设置查看实际值。在线连接持续时间由服务器计算，避免浏览器时间偏差。趋势图位于统计卡片下方，榜单按认证尝试、拖延统计和来源情况分组，手机单列。
+## 5. 统计概览与连接筛选
 
-同 IP 并发标记在最后一条连接断开后默认闲置 1 小时冷却，期间重连重新计时；历史连接标签保留。
+- **看本周变化**：选“近 7 天 → 环比 · 上期”，例如今天 14:20 时，比较期也只统计到对应日的 14:20。同比从去年同日开始，取相同已过时长。全部模式不比较。自定义日期包含首尾，最长 366 天。
+- **辨别实时与历史**：在线指标、两张实时榜和今日连接不随日期切换。默认实时每 5 秒、总量每 15 秒、历史榜每 30 秒、趋势每 60 秒刷新。用户设置更长间隔时按较长值执行，手动刷新仍可能命中有效缓存。
+- **读懂趋势**：单日按小时、2–93 天按日、更长按周或多周展示。收发量和拖延是这批连接到当前的累计值，不是区间内逐秒采样。峰值按保留的连接起止区间重建，不含已删除记录。
+- **找出长连接**：在“连接记录 → 高级筛选”填最短时长 `60000` 毫秒，按“最长在线时长”降序，查看至少持续 1 分钟的连接。收发合计单位为字节。先筛选再按 IP 汇总，点“查看连接”沿用条件。地区及 ASN 按当前本地库解释，最多匹配 10 万个地址。
 
-升级至 2.4.4 时，拉取新镜像并将编排标签改为 `2.4.4`，重建容器，保留数据卷及编排名称。
+<details>
+<summary>语言、主题、控制台功能与统计口径</summary>
 
-使用反代时，仅将实际代理地址填入 `WZXJDSSH_TRUSTED_PROXIES`，由最外层代理用客户端地址覆盖 `X-Forwarded-For` 和 `X-Real-IP`。HTTPS 部署请设置 `WZXJDSSH_WEB_SECURE_COOKIE=true`，升级后重新登录。
+### 后台语言与主题
 
-从 2.3.0 升级，SQLite 结构版本仍为 4，数据卷和既有 SSH 策略保持兼容。来访者显示可使用默认接口；自定义接口或反代地址时设置 `WZXJDSSH_VISITOR_IP_URL` 与 `WZXJDSSH_TRUSTED_PROXIES`。从 2.2.0 升级时首次启动自动补齐收发汇总。历史删除、容量清理及清库会同步扣减流量。本版项目许可为 AGPLv3，详见 [LICENSE](LICENSE)。
+登录页和后台支持中文、英文。首次根据浏览器首选语言自动选择：中文语言使用中文，其余使用英文；点击 **English / 中文** 可手动切换并记住偏好。切换语言会刷新页面，已登录会话继续保留。
 
-2.0.6 的无凭据探针按单条连接处理，默认提交期限为 20 秒；提前断开也只记录当前连接，不累计 IP 探针次数、不创建 IP 冷却。同 IP 已提交凭据的其他连接继续正常策略。升级前已存在的 IP 探针标签仅兼容至原到期时间，不续期。
+导航、统计、连接详情、管理设置、警告、版本提示、日期和数字随语言显示；用户名、密码、公钥和客户端标识等原始记录不翻译，地名及协议标识保留数据源原值。明暗模式默认跟随浏览器，手动切换采用柔和颜色渐变，不移动布局；开启“减少动态效果”时即时切换。
 
-## 默认配置
+### 功能
+
+- 支持密码、公钥探测、keyboard-interactive；正常连接延迟拒绝，冷却标记匹配的重连仿真登录后持续表现为网络迟滞。
+- 保存 Ed25519、ECDSA P-256、RSA 3072 主机密钥，保留数据卷即可在重建后沿用。
+- 通过编排环境参数修改宿主机入口端口和 SSH 版本标识。
+- 支持总连接数、每 IP 并发、每 IP 速率、握手并发及多种超时限制。
+- 严格配置校验；配置重载失败保留旧监听和旧配置。
+- 内置 SQLite，记录连接状态、来源、时间、时长、客户端标识和认证尝试，默认保留 90 天。
+- 记录用户名、密码、keyboard-interactive 回答，以及客户端提交的公钥正文和 SHA256 指纹；SSH 不传输客户端私钥，公钥探测也不证明持有对应私钥。
+- 内置中英文 Web UI：统计概览、可选时段的趋势、来源/用户名/认证方式排行、连接筛选和详情。
+- 页头显示来访者 IPv4/IPv6、归属地、ASN 与组织；浏览器访问者接口与可信反代或直接连接来源交叉比较，两路不一致时并列显示。接口地址和可信代理可在编排中设置，见[编排文档](COMPOSE.zh-CN.md#来访者-ip-与双路校验)。
+- 统计概览显示总发送 / 总接收，合计当前保留历史与在线连接的服务端 SSH 流量；发送较多时显示红色粗下划线，接收较多时显示绿色粗下划线，相等时不显示彩色下划线。
+- 趋势图支持鼠标悬停、触屏点击及键盘选择，展示 UTC 日期、实际连接数与认证次数；刷新和调整窗口后保留已选日期。
+- 密码 TOP 10、单 IP 最长连接持续时间 TOP 10；最长连接持续时间与累计实际拖延分别显示。
+- 连接记录按 IP 汇总，展开后保留每次连接、来源端口与认证详情；主表和展开表均支持最新一页、最旧一页。
+- 可选数据库容量上限；超过后按最旧连接清理认证记录并回收 SQLite 文件空间，留空或 0 时不启用容量清理。
+- Web UI 管理员密码通过编排设置，支持路径前缀及 HTTP/HTTPS 反代。
+- 明暗主题默认跟随浏览器。自动更新间隔按管理路径保存在浏览器中，默认 5 秒，兼容旧版的关闭偏好。隐藏标签页和离线时暂停概览及列表刷新。
+- 手机连接记录采用卡片布局；管理设置展示当前生效的拖延策略，可保存闲置退出时间（默认 60 分钟，范围 1–1440 分钟）。
+- 总览显示拖延中 IP 数（去重）和连接数，提供在线连接拖延时长、单 IP 实时并发 TOP 10。拖延时长累计服务端实际延迟等待，排除握手和客户端等待时间；连接断开后移出实时榜单。
+- 支持 JSON 统计、日志级别和优雅退出；认证内容保存在数据库中，不写入标准输出日志。
+- 正式镜像基于 scratch，以非 root 用户运行，内置健康检查。
+
+</details>
+
+<a id="section-7"></a>
+<a id="ports"></a>
+
+## 6. 端口与路径
+
+SSH 入口默认为宿主机 `2222` → 容器 `2222`，管理入口为 `127.0.0.1:2223` → 容器 `2223`。`127.0.0.1` 指运行容器的宿主机，不是远程电脑。管理路径默认 `/`，设置 `WZXJDSSH_WEB_BASE_PATH=/sshpanel` 后请访问 `/sshpanel/`。
+
+<a id="defaults"></a>
+
+<details>
+<summary>默认配置与 SSH 标识</summary>
+
+默认 SSH 标识为 `SSH-2.0-OpenSSH_10.6p1`，对应 [OpenSSH 10.6p2 安全修复](https://www.openssh.com/txt/release-10.6p2)前的版本，不带 Debian 后缀；仅改变对外标识，底层仍使用 Go SSH 实现。非空 `WZXJDSSH_SERVER_VERSION` 可覆盖默认标识。
+
+管理设置在同一面板中显示当前 SSH 横幅，支持输入管理员密码后即时修改。输入框固定 `SSH-2.0-` 前缀，只填写后面的版本和备注；完整标识最多 253 字节，仅允许可打印 ASCII。修改立即用于新 SSH 连接，已建立连接不受影响。网页修改只在当前进程生效，不写入 SQLite 或修改编排；重启或重新加载配置后，仍按现有编排和配置文件的优先级读取。
+
+### 默认配置
 
 镜像配置路径为 `/etc/wzxjdssh/config`，模板见 [configs/wzxjdssh.conf](configs/wzxjdssh.conf)。时间单位均为毫秒。
 
@@ -359,9 +477,35 @@ WZXJDSSH_ADMIN_PASSWORD=replace-with-your-own-long-password
 
 **标识优先级：**非空 `WZXJDSSH_SERVER_VERSION` 环境变量覆盖配置文件中的 `ServerVersion`。配套编排始终传入该值，留空时展开为 `SSH-2.0-OpenSSH_10.6p1`。若通过挂载配置文件定制了 `ServerVersion`，应将编排参数也设置为同样的值，或移除服务 `environment` 中的这个变量。
 
+</details>
+
+<a id="section-8"></a>
+<a id="proxy"></a>
+
+## 7. Nginx 与 HTTPS 反代
+
+以宿主机 Nginx、`/sshpanel/` 为例，设置 `WZXJDSSH_WEB_BASE_PATH=/sshpanel` 和 `WZXJDSSH_WEB_SECURE_COOKIE=true`。在已有 HTTPS 站点中添加下列规则，保留转发路径。
+
+```nginx
+location = /sshpanel {
+    return 308 /sshpanel/;
+}
+location /sshpanel/ {
+    proxy_pass http://127.0.0.1:2223;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_http_version 1.1;
+}
+```
+
+`WZXJDSSH_TRUSTED_PROXIES` 只填应用实际看到且可信的代理地址。容器内的 OpenResty 不能用自身回环连接另一个容器；可通过共享网络访问服务地址。`/get-my-ip` 独立于管理路径，需由代理另行提供。见[代理与访客 IP 示例](COMPOSE.zh-CN.md#来访者-ip-与双路校验)。
+
+<a id="section-9"></a>
 <a id="operations"></a>
 
-## 数据与运维
+## 8. 数据与运维
 
 `hostkeys:/data` 保存主机密钥，`records:/var/lib/wzxjdssh` 保存 SQLite 数据库及其 WAL 文件。升级时编辑原编排、保留同一个项目名和两个数据卷；新建编排通常会生成另一组卷。自定义目录挂载需允许 UID/GID `65532:65532` 读写。
 
@@ -369,7 +513,7 @@ WZXJDSSH_ADMIN_PASSWORD=replace-with-your-own-long-password
 
 2.2.0 启动时校验已有数据库的结构和完整性；记录初始化状态的 `records.sqlite.initialized` 与数据库一起保存在 records 卷中。已有库丢失、截断或损坏时拒绝启动；运行中检测到文件丢失、替换、明显损坏或 SQLite 永久读写错误时停止 SSH 和 Web，并以非零状态退出，保留现有文件，不自动生成空库。恢复前先停止编排，保存故障目录，再恢复完整备份；首次空目录仍正常初始化。如果整个数据目录连同初始化标记一起丢失，程序无法区分首次部署。
 
-程序启动及每小时清理过期记录。认证按提交时间过期，已结束连接按开始时间过期；仍在线的连接在结束后清理。删除记录会供 SQLite 重用空间，不保证立即缩小文件或擦除外部快照。Web 总览覆盖当前保留数据，趋势显示最近 30 天，日统计按 UTC，详情时间按浏览器本地时区展示。
+程序启动及每小时清理过期记录。认证按提交时间过期，已结束连接按开始时间过期；仍在线的连接在结束后清理。删除记录会供 SQLite 重用空间，不保证立即缩小文件或擦除外部快照。Web 总览默认覆盖当前保留数据，日统计按 UTC，详情时间按浏览器本地时区展示。
 
 容量清理独立于保留天数。设置 `WZXJDSSH_DATABASE_MAX_MB=1024` 后，数据库超过 1 GiB 时按最旧连接开始删除，并把容量降到约 90% 以减少反复清理。已结束连接连同认证内容一起删除；在线连接保留元数据，优先清理其旧认证内容。程序会检查点合并 WAL 并回收空闲页，写入后检查并每秒补查；写入和回收期间可能短暂超过阈值。旧数据库的空闲页如需完整 VACUUM，回收期间需要额外临时磁盘空间。此参数不限制容器日志、备份或主机密钥。
 
@@ -387,6 +531,28 @@ Web 管理会话默认闲置 1 小时自动退出，可在“管理设置”修�
 | `-V` | 输出程序版本 |
 
 已接入连接保留自己的协议模式、超时和认证上限；`Delay` 与 banner 行长可动态更新。通过编排修改端口或环境变量时应重新部署容器。
+
+<details>
+<summary>工作原理、会话核验与连接策略</summary>
+
+### 工作原理
+
+默认 `Mode ssh`：
+
+1. 接收 TCP 连接并发送 SSH 服务端版本标识。
+2. 使用持久化主机密钥完成真实 SSHv2 密钥交换和加密传输。
+3. 接受密码、公钥探测或 keyboard-interactive 认证流程，按 `Delay` 等待后拒绝认证。
+4. 慢速阶段不限总持续时间；新连接到达且容量已满时，按需回收保持最久的慢速连接。
+
+默认每次认证延迟以 **10 秒**为基准并叠加随机扰动，单连接**不限制认证次数**，慢速阶段不限总持续时间。客户端自己的超时或主动断开也会结束连接。
+
+同一 IP 在 60 秒内出现至少两条重叠连接时，所有在线连接优先使用慢速策略，后续认证继续延迟拒绝。该 IP 的旧冷却标记会被清除，这组连接断开时不会再写入认证超时标记。并发策略优先于单客户端冷却；已经进入仿真会话的连接改为基准间隔叠加随机扰动的响应，仍不执行任何命令。
+
+可选 `Mode banner` 在版本交换前持续、缓慢地发送随机可打印字符和 CRLF；首行同样等待 `Delay`。这种模式不完成真实 SSH 握手。
+
+慢速横幅、SSH 延迟认证和仿真网络会话均不限总持续时间，不再因为连接超过 1 小时而退出。即使旧配置中仍有 `MaxConnectionTime 3600000`，慢速阶段也会取消该计时器。只有新的合格连接到达，且总连接数或该 IP 的并发数已满时，才按需回收保持最久的慢速连接；单 IP 满载只回收同 IP 的连接，回收后才接纳新连接。没有新连接时，达到上限本身不会清退。容量回收记录为“容量回收”，不会产生认证超时冷却标记。
+
+客户端主动退出、网络错误、服务停止、未完成握手的超时，以及认证阶段客户端真正空闲，仍可能结束连接；服务端主动拖延不计入客户端空闲时间。自定义的非零认证次数限制也会继续生效，默认不限制次数。
 
 冷却重连的认证等待默认从 10 秒开始，按来源 IP 和完整客户端 SSH 标识在内存中学习：首次认证中断即按本次实际等待减去一步调整量初始化重连基准；后续等待期间提前退出，基准减少 1 秒；收到认证后的请求或通道时，增加 1 秒，每连接只调整一次。基准范围为 3–15 秒，每次等待叠加约 ±10% 随机扰动，最终实际等待仍限制在 3–15 秒。并发慢速策略优先，服务停止和容量回收不会作为失败样本。学习结果不写入 SQLite，随该标签冷却到期废弃，容器重启后从初始值重新学习；标签本身仍沿用已有持久化机制。
 
@@ -418,7 +584,10 @@ Web 管理会话默认闲置 1 小时自动退出，可在“管理设置”修�
 
 管理设置新增“释放全部连接 · 暂停 SSH 60 秒”：立即关闭本服务所有已接入 TCP 连接并取消 SSH 会话，60 秒内新 TCP 接入直接关闭，不发送 SSH 横幅、认证结果或协议断开消息；内核可能发送 FIN/RST。仅从应用层释放本服务连接，不修改防火墙，不新增容器权限，不影响 Web UI。重复点击不续期；倒计时属于当前进程，进程重启后重置。暂停期间新接入仅计数，不逐条写入 SQLite，避免刷拒绝记录。
 
-## IP 归属与数据库清理
+</details>
+
+<details>
+<summary>IP 归属与数据库清理</summary>
 
 - IP 归属使用本地 GeoLite2-City、GeoLite2-ASN、GeoCN 合并查询；补充中国行政区划、运营商及网络类型。来源列表、排行榜和连接详情直接显示，ASN 编号与组织在详情中展示。
 - 默认后台下载三库，已有库每 45 天更新；缺库或下载、校验失败时每 15 分钟重试，失败继续使用旧库。管理设置中可查看状态、手动更新。历史记录使用当前本地库解释，IP 定位不代表精确住址或攻击者身份。
@@ -447,34 +616,61 @@ City、ASN 从 [PBH-BTN/GeoLite.mmdb](https://github.com/PBH-BTN/GeoLite.mmdb/re
 
 核验仍采用每连接一个待回复请求；普通响应窗口扣除本机主动延迟，同时增加总等待上限：响应窗口 × 次数 + 2 × 最大单次主动延迟 + 写超时。持续诱发本机延迟也不能无限延长回收。首次请求和后续请求仍经过原有随机网络迟滞。配置参数与 2.0.5 兼容，更新镜像版本即可，保留数据卷。
 
-### 版本更新提示
+</details>
+
+<a id="section-10"></a>
+<a id="offline"></a>
+
+## 9. 离线镜像
+
+从 [v2.5.0 发布页](https://github.com/EttijBaqaee/wzxjdssh/releases/tag/v2.5.0) 下载 `wzxjdssh-2.5.0-linux-amd64.tar.gz` 和 `SHA256SUMS`，比对归档的 SHA-256 后在 1Panel 导入。不要把 `-source.tar.gz` 当作镜像。只修改编排中以下两项：
+
+```yaml
+image: wzxjdssh:2.5.0
+pull_policy: never
+```
+
+<a id="section-11"></a>
+<a id="upgrades"></a>
+
+## 10. 更新与数据备份
+
+1. 保存原编排和环境设置。停服后备份整个 `hostkeys` 和 `records` 卷，保留属主和权限；运行中只复制 SQLite 主文件可能漏掉 WAL 中的数据。
+2. 在 1Panel 拉取新镜像，将原编排 `image` 改为 `ghcr.io/ettijbaqaee/wzxjdssh:2.5.0`，重建容器。不要另建同名数据卷，也不要让两个实例共写同一目录。
+3. 确认健康状态、原主机密钥、历史与设置，再核对版本 **2.5.0** 和构建号 **2026122801**。如需回退，停止新实例并配套恢复旧镜像和升级前备份。
+
+本版沿用 2.4.x 的 SQLite 结构版本 4。版本检查只通知，不自动更新。[构建标记、校验清单与管理接口](docs/development-2.5.md) · [旧版升级说明](COMPOSE.zh-CN.md#密钥卷与升级)。
+
+<details>
+<summary>版本检查频率与缓存</summary>
 
 登录管理页面后自动检查 GitHub 最新正式版本，发现较新版本时，页头版本号右侧显示红底白字的椭圆 `new`，点击在新标签页打开 [GitHub 最新发布页](https://github.com/EttijBaqaee/wzxjdssh/releases/latest)。管理设置提供“检查更新”按钮和最近检查结果。
 
 由服务端向 GitHub 官方 API 查询，成功结果缓存 1 小时、失败后自动检查间隔 10 分钟，手动检查至少间隔 30 秒。每次最多一个请求，超时 8 秒，支持 ETag；检查失败保留上次有效结果并显示原因。只比较正式版本，草稿和预发布版不提示，自动检查不延长管理员闲置会话。无需新增编排参数，更新镜像并保留原数据卷即可。
 
+</details>
+
+<a id="section-12"></a>
+<a id="faq"></a>
+
+## 11. 常见问题
+
+**首页能打开，为什么仍提示未就绪？** 配置无效时管理入口可返回 HTTP 200，带前缀的 `healthz` 和管理 API 仍返回 503。检查管理员配置、容量和保留期限，修正后在原项目重建。
+
+**同比没有百分比？** 默认只保留 90 天，通常不足以比较去年同期。保留期限延长后，已删除的数据仍无法恢复。
+
+**镜像标签一样，为什么还提示更新？** 同版本也可能有新构建。`pull_policy: missing` 会复用旧镜像；请主动拉取或导入更新后的离线包，再重建并核对构建号。
+
+<a id="section-13"></a>
 <a id="license"></a>
 
-## 许可证
+## 许可证与来源
 
 Copyright (c) 2026 EttijBaqaee。
 
 本项目采用 [GNU AGPLv3](LICENSE)（`AGPL-3.0-only`，仅第 3 版）。第三方依赖遵循各自许可证，见 [第三方许可声明](THIRD-PARTY-NOTICES.txt)。
 
-<a id="disclaimer"></a>
-
-## 免责声明
-
-本项目用于 SSH 蜜罐部署、安全研究与连接行为观测。部署者应仅在自己拥有或获得明确授权的系统和网络中使用，并自行确认部署、数据收集与后续处理符合适用法律及相关协议。本项目不授予访问其他系统、使用所记录凭据或处理他人数据的额外授权。
-
-本项目按“现状”提供。在适用法律允许的范围内，作者和贡献者不作任何明示或默示担保，包括适销性、特定用途适用性及不侵权担保，也不保证软件没有缺陷、能够抵御所有攻击或达到特定拖延效果。蜜罐不能替代系统更新、访问控制和其他安全措施。
-
-部署者应自行评估并承担配置、运行及维护风险，包括资源耗尽、服务中断、数据丢失、认证信息泄露，以及对其他业务造成的影响。在适用法律允许的最大范围内，作者和贡献者不对因使用、修改、分发或无法使用本项目而产生的损失承担责任；依法不能排除或限制的责任不在此限。
-
-第三方代码、数据和服务分别受其原始许可及使用条款约束，其可用性、准确性与安全性不由本项目保证。修改版、衍生项目及第三方提供的服务由其提供者自行负责，不应被表述为获得原作者认可或担保。
-
-使用、修改、分发或通过网络提供修改版服务时，应遵守 [GNU AGPLv3](LICENSE) 的适用要求，包括保留相关声明、提供对应源代码，以及在适用情形下向远程交互用户提供获取修改版对应源代码的机会。本说明不增加许可证之外的使用限制，也不削减许可证授予的权利；许可、担保与责任条款以许可证及适用法律为准。
-
+<a id="section-14"></a>
 <a id="privacy"></a>
 
 ## 隐私说明
@@ -490,3 +686,18 @@ Copyright (c) 2026 EttijBaqaee。
 - **来访者 IP 获取**：管理页面在浏览器中请求部署者配置的接口，默认同源 `/get-my-ip`；使用外域接口时，不发送本项目的管理员会话 Cookie。该接口能够看到浏览器的出口 IP 及正常 HTTP 请求信息。
 
 上述请求的接收方仍可获知请求来源的出口 IP、时间和必要请求元数据；自定义接口、反向代理、托管平台及其他第三方服务的日志和隐私规则由各自提供者决定。管理页面使用会话 Cookie 维持登录，并在浏览器本地保存语言、主题等偏好，不用于跨站跟踪。本说明描述本仓库当前代码的默认行为，修改版或第三方部署可能有所不同。
+
+<a id="section-15"></a>
+<a id="disclaimer"></a>
+
+## 免责声明
+
+本项目用于 SSH 蜜罐部署、安全研究与连接行为观测。部署者应仅在自己拥有或获得明确授权的系统和网络中使用，并自行确认部署、数据收集与后续处理符合适用法律及相关协议。本项目不授予访问其他系统、使用所记录凭据或处理他人数据的额外授权。
+
+本项目按“现状”提供。在适用法律允许的范围内，作者和贡献者不作任何明示或默示担保，包括适销性、特定用途适用性及不侵权担保，也不保证软件没有缺陷、能够抵御所有攻击或达到特定拖延效果。蜜罐不能替代系统更新、访问控制和其他安全措施。
+
+部署者应自行评估并承担配置、运行及维护风险，包括资源耗尽、服务中断、数据丢失、认证信息泄露，以及对其他业务造成的影响。在适用法律允许的最大范围内，作者和贡献者不对因使用、修改、分发或无法使用本项目而产生的损失承担责任；依法不能排除或限制的责任不在此限。
+
+第三方代码、数据和服务分别受其原始许可及使用条款约束，其可用性、准确性与安全性不由本项目保证。修改版、衍生项目及第三方提供的服务由其提供者自行负责，不应被表述为获得原作者认可或担保。
+
+使用、修改、分发或通过网络提供修改版服务时，应遵守 [GNU AGPLv3](LICENSE) 的适用要求，包括保留相关声明、提供对应源代码，以及在适用情形下向远程交互用户提供获取修改版对应源代码的机会。本说明不增加许可证之外的使用限制，也不削减许可证授予的权利；许可、担保与责任条款以许可证及适用法律为准。

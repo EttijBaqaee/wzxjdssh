@@ -121,6 +121,9 @@ func (s *Store) commitWrites(jobs []*storeWrite) {
 		}
 		if err == nil {
 			err = tx.Commit()
+			if err == nil {
+				s.dashboard.invalidate()
+			}
 		} else {
 			_ = tx.Rollback()
 		}

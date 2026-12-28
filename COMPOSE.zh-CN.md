@@ -1,6 +1,6 @@
-# wzxjdssh 2.4.4： 编排使用文档
+# wzxjdssh 2.5.0：编排使用文档
 
-配套文件：[compose.release.yaml](compose.release.yaml)。已发布镜像为 `ghcr.io/ettijbaqaee/wzxjdssh:2.4.4`，支持 Linux amd64；另提供 `latest` 标签。当前配套编排默认传入 `SSH-2.0-OpenSSH_10.6p1`，可以通过编排环境参数修改。
+配套文件：[compose.release.yaml](compose.release.yaml)。正式镜像为 `ghcr.io/ettijbaqaee/wzxjdssh:2.5.0`，支持 Linux amd64；另提供 `latest` 标签。构建身份在正式镜像生成，无需向编排添加运行环境变量。升级沿用原编排项目名、配置和卷。管理页的同版本新构建提示只用于通知，不会替你拉取或重建容器。
 
 2.2.0 镜像、配置文件和配套编排的默认标识统一为 `SSH-2.0-OpenSSH_10.6p1`。已有编排若显式填写了旧标识，升级时需要移除该值以沿用新默认，或将其改为 `SSH-2.0-OpenSSH_10.6p1`。这里只修改横幅字符串，不改变底层 SSH 实现。
 
@@ -257,7 +257,7 @@ environment:
 
 | 字段 | 当前值 | 用途 |
 | --- | --- | --- |
-| image | ghcr.io/ettijbaqaee/wzxjdssh:2.4.4 | 固定 GHCR 镜像版本 |
+| image | ghcr.io/ettijbaqaee/wzxjdssh:2.5.0 | 固定 GHCR 镜像版本 |
 | pull_policy | missing | 本地没有镜像时从 GHCR 拉取 |
 | container_name | wzxjdssh | 固定容器名；同一宿主机部署多份时需分别命名或移除此字段 |
 | restart | unless-stopped | 自动恢复容器；手动停止后保持停止 |
@@ -289,17 +289,17 @@ environment:
 
 若改用宿主机目录挂载 `/data`，该目录需允许容器 UID/GID `65532:65532` 读写。命名卷由 Docker 使用镜像内目录的属主和权限初始化。
 
-升级 2.4.4：先确认管理员密码至少 8 个字符且无空白，用户名无空白；在 1Panel 拉取新版本镜像，修改原编排标签并重新创建容器，保留原密钥和数据库卷。
+升级 2.5.0：确认管理员密码至少 8 个字符且无空白、用户名无空白；在 1Panel 拉取新镜像，修改原编排标签并重新创建容器，保留原密钥和数据库卷。SQLite 结构版本仍为 4，不需要迁移或新增环境参数。
 
-**2026-12-28 同版本重发：** 已使用首发版 `2.4.4` 的用户无需改标签，但要在 1Panel 主动重新拉取镜像，再用原编排重新创建容器。`pull_policy: missing` 不会替换本地同名镜像。离线环境请重新下载并导入本次镜像包。
+**同版本出现新构建时**：`pull_policy: missing` 会复用本地同名镜像。在 1Panel 主动重新拉取，或校验并导入新离线包，再用原编排重建。在“管理设置”核对构建号和提交。离线包的本地镜像名为 `wzxjdssh:2.5.0`，拉取策略设为 `never`。
 
-从 2.3.x 或 2.4.x 升级至 2.4.4，SQLite 结构版本仍为 4，无需变更数据卷或 SSH 参数。来访者显示的两个参数见上方表格；默认接口为 `/get-my-ip`，默认仅信任回环反代。从 2.2.0 升级时首次启动自动补齐收发汇总。总发送 / 总接收随历史删除、容量清理和清库同步变化。趋势图支持悬停、触屏和键盘查看实际数值。本版采用 AGPLv3，见 [LICENSE](LICENSE)。
+从 2.3.x 或 2.4.x 升级无需更改 SSH 参数。来访者默认接口为 `/get-my-ip`，默认仅信任回环反代。从 2.2.0 升级时首次启动自动补齐收发汇总。总发送 / 总接收随历史删除、容量清理和清库同步变化。趋势图支持悬停、触屏和键盘查看实际数值。本版采用 AGPLv3，见 [LICENSE](LICENSE)。
 
 ## 自定义配置
 
 非空策略环境变量覆盖配置文件，命令行选项最后生效。配套编排已传入策略默认值；如需沿用挂载配置文件中的某项值，移除服务 `environment` 中的对应变量，或把编排参数设为同一值。使用 `${变量:-默认值}` 时，空值仍会展开为默认值。
 
-默认使用镜像内 `/etc/wzxjdssh/config`。完整字段表见 [README](README.md)。修改设置时，可在编排中额外挂载配置目录，并覆盖 `WZXJDSSH_CONFIG`。
+默认使用镜像内 `/etc/wzxjdssh/config`。完整字段表见 [README 的默认配置](README.md#defaults)。修改设置时，可在编排中额外挂载配置目录，并覆盖 `WZXJDSSH_CONFIG`。
 
 以下为配置挂载示例。先将仓库内的 `configs/wzxjdssh.conf` 放到宿主机自己的配置目录，示例使用 `/opt/wzxjdssh/configs`：
 

@@ -29,6 +29,7 @@ Thumbs.db
 *.sqlite*
 
 *_test.go
+!dashboard250_test.go
 *validation*
 *verification*
 VALIDATION.md

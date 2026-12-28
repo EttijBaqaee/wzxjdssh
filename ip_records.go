@@ -8,6 +8,8 @@ import (
 )
 
 type IPRecord struct {
+	Delay        int64         `json:"delayed_ms,omitempty"`
+	Traffic      int64         `json:"traffic_bytes,omitempty"`
 	Geo          IPAttribution `json:"geo"`
 	IP           string        `json:"ip"`
 	Connections  int64         `json:"connections"`
@@ -79,6 +81,12 @@ func recordPage(f RecordFilter, total int64) int {
 // Filters apply to individual connections, then matching records group by IP.
 // Port-level data remains available in the paginated per-IP drill-down.
 func (s *Store) ListIPs(ctx context.Context, f RecordFilter) (IPRecordPage, error) {
+	if a := f.Advanced; a.enabled {
+		if f.Username == "" && f.Status == "" && a.where == "" && a.order != "traffic" && len(a.samples) == 0 {
+			return s.fastIPs(ctx, f)
+		}
+		return s.filteredIPs(ctx, f)
+	}
 	if f.Username == "" {
 		if f.Status == "" {
 			return s.fastIPs(ctx, f)

@@ -4,3 +4,4 @@
 *.zip binary
 *.tar binary
 *.gz binary
+dashboard250_test.go export-ignore

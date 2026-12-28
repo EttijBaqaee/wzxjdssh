@@ -6,6 +6,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"regexp"
+	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,14 +19,80 @@ import (
 const latestReleasePage = "https://github.com/EttijBaqaee/wzxjdssh/releases/latest"
 const latestReleaseAPI = "https://api.github.com/repos/EttijBaqaee/wzxjdssh/releases/latest"
 
+// Release builds set all three fields. Source builds are never treated as an
+// older official binary just because the marketing version is identical.
+var buildNumber, buildRevision, buildTime string
+var revisionPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+const buildPrefix = "<!-- wzxjdssh-build:"
+
+type BuildInfo struct {
+	Number   string `json:"number"`
+	Revision string `json:"revision"`
+	Time     string `json:"time"`
+}
+
+func (b BuildInfo) sequence() uint64 {
+	n, err := strconv.ParseUint(b.Number, 10, 63)
+	if err != nil || n == 0 || b.Number != strconv.FormatUint(n, 10) || !revisionPattern.MatchString(b.Revision) {
+		return 0
+	}
+	if _, err = time.Parse(time.RFC3339, b.Time); err != nil {
+		return 0
+	}
+	return n
+}
+func publishedBuild(body string) BuildInfo {
+	if strings.Count(body, buildPrefix) != 1 {
+		return BuildInfo{}
+	}
+	_, rest, _ := strings.Cut(body, buildPrefix)
+	text, _, ok := strings.Cut(rest, "-->")
+	var b BuildInfo
+	if !ok || len(text) > 512 || json.Unmarshal([]byte(text), &b) != nil || b.sequence() == 0 {
+		return BuildInfo{}
+	}
+	return b
+}
+func (s *ReleaseStatus) compare() {
+	cmp := semver.Compare(releaseVersion(s.Latest), releaseVersion(s.Current))
+	local, remote := s.Build.sequence(), s.LatestBuild.sequence()
+	s.UpdateAvailable = cmp > 0
+	s.CustomBuild = local == 0
+	switch {
+	case cmp > 0:
+		s.Kind = "version"
+	case local == 0:
+		s.Kind = "custom"
+	case cmp < 0:
+		s.Kind = "ahead"
+	case remote == 0:
+		s.Kind = "unknown"
+	case remote > local:
+		s.Kind = "rebuild"
+		s.UpdateAvailable = true
+	case remote < local:
+		s.Kind = "ahead"
+	case s.Build.Revision != s.LatestBuild.Revision:
+		s.Kind = "unknown"
+	default:
+		s.Kind = "current"
+	}
+}
+
 type ReleaseStatus struct {
-	Current         string `json:"current"`
-	Latest          string `json:"latest"`
-	UpdateAvailable bool   `json:"update_available"`
-	Checking        bool   `json:"checking"`
-	CheckedAt       int64  `json:"checked_at"`
-	Error           string `json:"error,omitempty"`
-	URL             string `json:"url"`
+	Build           BuildInfo `json:"build"`
+	LatestBuild     BuildInfo `json:"latest_build"`
+	Platform        string    `json:"platform"`
+	Kind            string    `json:"kind"`
+	CustomBuild     bool      `json:"custom_build"`
+	Current         string    `json:"current"`
+	Latest          string    `json:"latest"`
+	UpdateAvailable bool      `json:"update_available"`
+	Checking        bool      `json:"checking"`
+	CheckedAt       int64     `json:"checked_at"`
+	Error           string    `json:"error,omitempty"`
+	URL             string    `json:"url"`
 }
 
 type ReleaseChecker struct {
@@ -43,7 +112,8 @@ type ReleaseChecker struct {
 
 func NewReleaseChecker(current string) *ReleaseChecker {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &ReleaseChecker{ctx: ctx, cancel: cancel, client: &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, endpoint: latestReleaseAPI, now: time.Now, status: ReleaseStatus{Current: current, URL: latestReleasePage}}
+	build := BuildInfo{buildNumber, buildRevision, buildTime}
+	return &ReleaseChecker{ctx: ctx, cancel: cancel, client: &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, endpoint: latestReleaseAPI, now: time.Now, status: ReleaseStatus{Current: current, URL: latestReleasePage, Build: build, Platform: runtime.GOOS + "/" + runtime.GOARCH, CustomBuild: build.sequence() == 0}}
 }
 
 func releaseVersion(s string) string {
@@ -90,7 +160,8 @@ func (c *ReleaseChecker) Close() {
 
 func (c *ReleaseChecker) fetch(etag string) {
 	defer c.wg.Done()
-	tag, nextETag, err := c.query(etag)
+	var latest BuildInfo
+	tag, nextETag, err := c.query(etag, &latest)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.status.Checking = false
@@ -105,15 +176,16 @@ func (c *ReleaseChecker) fetch(etag string) {
 	}
 	if tag != "" {
 		c.status.Latest = tag
+		c.status.LatestBuild = latest
 	}
 	c.etag = nextETag
-	c.status.UpdateAvailable = semver.Compare(releaseVersion(c.status.Latest), releaseVersion(c.status.Current)) > 0
+	c.status.compare()
 	c.status.CheckedAt = now.UnixMilli()
 	c.status.Error = ""
 	c.next = now.Add(time.Hour)
 }
 
-func (c *ReleaseChecker) query(etag string) (string, string, error) {
+func (c *ReleaseChecker) query(etag string, build *BuildInfo) (string, string, error) {
 	req, err := http.NewRequestWithContext(c.ctx, http.MethodGet, c.endpoint, nil)
 	if err != nil {
 		return "", "", errors.New("无法创建版本检查请求")
@@ -140,6 +212,7 @@ func (c *ReleaseChecker) query(etag string) (string, string, error) {
 		return "", "", errors.New("GitHub 版本响应无法读取")
 	}
 	var release struct {
+		Body       string `json:"body"`
 		TagName    string `json:"tag_name"`
 		Draft      bool   `json:"draft"`
 		Prerelease bool   `json:"prerelease"`
@@ -151,6 +224,7 @@ func (c *ReleaseChecker) query(etag string) (string, string, error) {
 	if len(nextETag) > 256 {
 		nextETag = ""
 	}
+	*build = publishedBuild(release.Body)
 	return release.TagName, nextETag, nil
 }
 
